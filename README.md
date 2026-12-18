@@ -1,6 +1,6 @@
 # FanQieZhong（番茄钟）
 
-基于 WPF（.NET 10）的桌面番茄钟应用，内置本地 BGM 播放器。
+基于 WPF（.NET 9）的桌面番茄钟应用，内置本地 BGM 播放器。
 
 ## 功能
 
@@ -14,13 +14,13 @@
 | 项目 | 要求 |
 | --- | --- |
 | 操作系统 | Windows 10 / 11（WPF 仅支持 Windows） |
-| 目标框架 | `net10.0-windows` |
-| SDK | .NET 10 SDK（含 Windows Desktop 运行时） |
-| 开发工具 | Visual Studio 2022+（安装“.NET 桌面开发”工作负载）或任意支持 .NET 10 的编辑器 |
+| 目标框架 | `net9.0-windows` |
+| SDK | .NET 9 SDK（含 Windows Desktop 运行时） |
+| 开发工具 | Visual Studio 2022 17.14+（安装“.NET 桌面开发”工作负载）或 .NET 9 CLI |
 | NuGet 依赖 | `MaterialDesignThemes` 5.4.0（构建时自动还原） |
 | 其他 | 无需额外安装；字体已内嵌为资源 |
 
-> 注意：本机若只安装了 .NET 9 或更低版本的 SDK，无法直接构建本项目，需先安装 .NET 10 SDK。
+> 说明：项目使用 `net9.0-windows` 目标框架，可直接用 Visual Studio 2022 打开构建，无需 .NET 10 SDK。
 
 ## 运行方式
 
@@ -44,7 +44,7 @@ FanQieZhong/
 ├── .gitignore                      # Git 忽略规则
 ├── README.md                       # 项目说明
 └── FanQieZhong/
-    ├── FanQieZhong.csproj          # 项目配置（WPF、net10.0-windows、MaterialDesignThemes）
+    ├── FanQieZhong.csproj          # 项目配置（WPF、net9.0-windows、MaterialDesignThemes）
     ├── App.xaml / App.xaml.cs      # 应用入口与 MaterialDesign 主题资源
     ├── MainWindow.xaml             # 主界面布局：左侧面板 / 中间番茄钟 / 右侧 BGM 播放器
     ├── MainWindow.xaml.cs          # 计时逻辑、面板动画、BGM 播放控制
