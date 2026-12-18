@@ -12,9 +12,24 @@ public partial class CodeOverlay : Window
     private readonly DispatcherTimer _idle = new() { Interval = TimeSpan.FromSeconds(1.6) };
     public event Action? Keystroke;
 
-    public CodeOverlay()
+    private readonly bool _onRight;
+    private readonly bool _compact;
+
+    public CodeOverlay(bool compact = false, bool onRight = false)
     {
         InitializeComponent();
+        _onRight = onRight;
+        _compact = compact;
+        if (compact)
+        {
+            Board.Visibility = Visibility.Collapsed;
+            StatusBar.Margin = new Thickness(0);
+            Layout.Width = 310;
+            Layout.Height = 157;
+            Canvas.SetLeft(Character, (Layout.Width - 476) / 2);
+            Width = 280;
+            Height = 142;
+        }
         PlaceInWorkArea();
         _idle.Tick += (_, _) => PlayIdle();
         PlayIdle();
@@ -29,7 +44,7 @@ public partial class CodeOverlay : Window
     private void PlaceInWorkArea()
     {
         var area = SystemParameters.WorkArea;
-        Left = area.Left + 14;
+        Left = _onRight ? area.Right - Width - 14 : area.Left + 14;
         Top = area.Bottom - Height - 12;
     }
 
@@ -47,8 +62,13 @@ public partial class CodeOverlay : Window
 
     private void PressKey(int position)
     {
-        var (x, label) = Board.LightUp(position);
         if (!_idle.IsEnabled) Player.BeginAnimation(Image.SourceProperty, PetClips.Tap);
+        _idle.Stop();
+        _idle.Start();
+        Keystroke?.Invoke();
+        if (_compact) return;
+
+        var (x, label) = Board.LightUp(position);
         // 原素材双手在图像中心左侧，让同一个键帽落在双手下方。
         AlignPlayer(x + 18);
         EchoLabel.Text = label;
@@ -57,9 +77,6 @@ public partial class CodeOverlay : Window
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
             FillBehavior = FillBehavior.Stop
         });
-        _idle.Stop();
-        _idle.Start();
-        Keystroke?.Invoke();
     }
 
     private void AlignPlayer(double keyCenter)

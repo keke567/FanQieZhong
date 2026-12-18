@@ -3,12 +3,15 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:FanQieZhong"
         xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
-        Title="番茄钟 V3.0" Icon="{StaticResource Tomato}"
+        Title="番茄钟 V4.0" Icon="{StaticResource Tomato}"
         Width="1120" Height="750" MinWidth="860" MinHeight="620"
-        WindowStartupLocation="CenterScreen" Loaded="Window_Loaded"
+        WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" PreviewKeyDown="Window_PreviewKeyDown"
         Background="{StaticResource CanvasBrush}" Foreground="{StaticResource Ink}"
         FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13"
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo/>
+    </Window.TaskbarItemInfo>
     <Grid ClipToBounds="True" Background="{StaticResource CanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="74"/>
@@ -28,26 +31,11 @@
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                             TextElement.Foreground="{StaticResource SecondaryInk}">
-                    <md:PackIcon Kind="TimerOutline" Style="{StaticResource HeadingIcon}"/>
-                    <TextBlock Text="今日专注" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TodayTotalText" Style="{StaticResource Metric}"/>
-                    <TextBlock Text="分钟" VerticalAlignment="Center"/>
-                    <Border Style="{StaticResource Divider}"/>
-                    <Image Source="{StaticResource Tomato}" Width="19" Height="19" Margin="0,0,9,0"/>
-                    <TextBlock Text="收获番茄" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TodayCountText" Style="{StaticResource Metric}"/>
-                    <TextBlock Text="个" VerticalAlignment="Center"/>
-                    <Border Style="{StaticResource Divider}"/>
-                    <md:PackIcon Kind="KeyboardOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource CodeBrush}"/>
-                    <TextBlock Text="敲击" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="TodayKeysText" Style="{StaticResource Metric}"/>
-                    <TextBlock Text="次" VerticalAlignment="Center"/>
-                    <Border Style="{StaticResource Divider}" Margin="18,0,10,0"/>
-                    <ToggleButton x:Name="StatsButton" Style="{x:Null}" Cursor="Hand" ToolTip="查看今日已完成任务"
-                                  Foreground="{StaticResource SecondaryInk}" AutomationProperties.Name="今日已完成任务">
+                    <ToggleButton x:Name="StatsButton" Style="{x:Null}" Cursor="Hand" ToolTip="查看近七天统计和今日任务"
+                                  Foreground="{StaticResource SecondaryInk}" AutomationProperties.Name="专注统计">
                         <ToggleButton.Template>
                             <ControlTemplate TargetType="ToggleButton">
-                                <Border x:Name="Surface" Padding="8,5" Background="Transparent" CornerRadius="8">
+                                <Border x:Name="Surface" Padding="10,7" Background="Transparent" CornerRadius="12">
                                     <ContentPresenter/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -55,25 +43,65 @@
                                         <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
                                     </Trigger>
                                     <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="Surface" Property="Background" Value="{StaticResource Peach}"/>
+                                        <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
                                         <Setter Property="IsHitTestVisible" Value="False"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </ToggleButton.Template>
                         <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="TimerOutline" Style="{StaticResource HeadingIcon}"/>
+                            <TextBlock Text="今日专注" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TodayTotalText" Style="{StaticResource Metric}"/>
+                            <TextBlock Text="分钟" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource Divider}"/>
+                            <Image Source="{StaticResource Tomato}" Width="19" Height="19" Margin="0,0,9,0"/>
+                            <TextBlock Text="番茄" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TodayCountText" Style="{StaticResource Metric}"/>
+                            <TextBlock Text="个" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource Divider}"/>
+                            <md:PackIcon Kind="KeyboardOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource CodeBrush}"/>
+                            <TextBlock Text="敲击" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TodayKeysText" Style="{StaticResource Metric}"/>
+                            <TextBlock Text="次" VerticalAlignment="Center"/>
+                            <Border Style="{StaticResource Divider}"/>
                             <md:PackIcon Kind="CheckCircleOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource ShortBreakBrush}"/>
                             <TextBlock Text="已完成" VerticalAlignment="Center"/>
                             <TextBlock x:Name="TodayDoneText" Style="{StaticResource Metric}"/>
                             <TextBlock Text="项" VerticalAlignment="Center"/>
-                            <md:PackIcon Kind="ChevronDown" VerticalAlignment="Center" Margin="5,0,0,0"/>
+                            <md:PackIcon x:Name="StatsArrow" Kind="ChevronDown" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         </StackPanel>
                     </ToggleButton>
                     <Popup IsOpen="{Binding IsChecked, ElementName=StatsButton, Mode=TwoWay}" StaysOpen="False"
-                           AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" VerticalOffset="6"
-                           PlacementTarget="{Binding ElementName=StatsButton}">
-                        <Border Style="{StaticResource Card}" Padding="16" Width="246" CornerRadius="12">
-                            <StackPanel>
+                           AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" VerticalOffset="16"
+                           PlacementTarget="{Binding ElementName=StatsArrow}" Opened="StatsPopup_Opened">
+                        <Border Style="{StaticResource Card}" Padding="20" Width="360" CornerRadius="16">
+                            <StackPanel TextElement.Foreground="{StaticResource Ink}">
+                                <DockPanel>
+                                    <TextBlock Text="近七天专注" Style="{StaticResource Heading}"/>
+                                    <TextBlock x:Name="WeekTotal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontWeight="SemiBold" Foreground="{StaticResource FocusInk}"/>
+                                </DockPanel>
+                                <ItemsControl x:Name="WeekBars" Margin="0,16,0,10">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel ToolTip="{Binding Summary}" Background="Transparent">
+                                                <TextBlock Text="{Binding Minutes}" FontSize="12" FontWeight="SemiBold" TextAlignment="Center"/>
+                                                <Grid Height="72" Margin="0,6">
+                                                    <Border Width="18" Background="{StaticResource Field}" CornerRadius="5"/>
+                                                    <Border Width="18" Height="{Binding BarHeight}" VerticalAlignment="Bottom"
+                                                            Background="{Binding Color}" CornerRadius="5"/>
+                                                </Grid>
+                                                <TextBlock Text="{Binding Day}" TextAlignment="Center" Style="{StaticResource Caption}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="WeekSummary" TextAlignment="Center" Foreground="{StaticResource SecondaryInk}"/>
+                                <Border Height="1" Background="{StaticResource Hairline}" Margin="0,14"/>
                                 <TextBlock x:Name="AllKeysText" Margin="0,0,0,12" Foreground="{StaticResource CodeBrush}"/>
                                 <TextBlock Text="今日完成的任务" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
                                 <TextBlock x:Name="TodayTasksEmptyText" Text="今天还没有完成的任务" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
@@ -120,11 +148,14 @@
                         <RowDefinition Height=".45*" MinHeight="6" MaxHeight="30"/>
                         <RowDefinition Height="*" MinHeight="30" MaxHeight="48"/>
                     </Grid.RowDefinitions>
-                    <StackPanel Orientation="Horizontal">
+                    <DockPanel>
+                        <Button x:Name="ClearSelectionBt" DockPanel.Dock="Right" Style="{StaticResource Action}" Visibility="Collapsed"
+                                Height="26" Padding="8,0" FontSize="12" Background="{StaticResource Field}"
+                                Foreground="{StaticResource SecondaryInk}" Click="ClearSelection_Click" Content="取消选择"/>
                         <md:PackIcon Kind="FormatListChecks" Style="{StaticResource HeadingIcon}"/>
                         <TextBlock Text="我的任务" Style="{StaticResource Heading}"/>
-                    </StackPanel>
-                    <DockPanel Grid.Row="1">
+                    </DockPanel>
+                    <DockPanel Grid.Row="1" x:Name="TaskEntry">
                         <Button x:Name="AddTaskBt" DockPanel.Dock="Right" Style="{StaticResource Action}"
                                 Width="38" Margin="8,0,0,0" Click="AddTaskBt_Click"
                                 ToolTip="添加任务" AutomationProperties.Name="添加任务">
@@ -133,10 +164,25 @@
                         <TextBox x:Name="NewTaskInput" Style="{StaticResource Entry}" md:HintAssist.Hint="输入新任务"
                                  KeyDown="NewTaskInput_KeyDown" AutomationProperties.Name="新任务"/>
                     </DockPanel>
-                    <ComboBox Grid.Row="2" x:Name="TaskComboBox" Style="{StaticResource Choice}" DisplayMemberPath="DisplayTitle"
-                              md:HintAssist.Hint="选择任务" ToolTip="选择要专注的任务"
-                              SelectionChanged="TaskComboBox_SelectionChanged"/>
-                    <DockPanel Grid.Row="3">
+                    <Grid Grid.Row="2">
+                        <ComboBox x:Name="TaskComboBox" Style="{StaticResource Choice}" DisplayMemberPath="DisplayTitle"
+                                  AutomationProperties.Name="选择任务" ToolTip="选择要专注的任务"
+                                  SelectionChanged="TaskComboBox_SelectionChanged"/>
+                        <TextBlock Text="选择任务" Margin="11,0,0,0" IsHitTestVisible="False"
+                                   Foreground="{StaticResource SecondaryInk}" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding SelectedIndex, ElementName=TaskComboBox}" Value="-1">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <DockPanel Grid.Row="3" x:Name="TaskActions">
                         <Button x:Name="DeleteTaskBt" DockPanel.Dock="Right" Style="{StaticResource IconButton}"
                                 Foreground="{StaticResource SecondaryInk}" IsEnabled="False" Click="DeleteTaskBt_Click"
                                 ToolTip="删除当前任务" AutomationProperties.Name="删除当前任务">
@@ -147,10 +193,20 @@
                     </DockPanel>
 
                     <Border Grid.Row="4" Height="1" Background="{StaticResource Hairline}"/>
-                    <StackPanel Grid.Row="5" Orientation="Horizontal">
+                    <DockPanel Grid.Row="5">
+                        <Button x:Name="OverlayOptions" DockPanel.Dock="Right" Style="{StaticResource Action}" Visibility="Collapsed"
+                                Height="26" Padding="8,0" Background="#EAF2FF" Foreground="{StaticResource CodeBrush}"
+                                FontSize="12" Content="桌面小窗" Click="OverlayOptions_Click">
+                            <Button.ContextMenu>
+                                <ContextMenu Placement="Bottom" Opened="OverlayOptions_Opened">
+                                    <MenuItem x:Name="CompactOption" Header="精简显示，隐藏键位" IsCheckable="True" Click="OverlayOption_Click"/>
+                                    <MenuItem x:Name="RightOption" Header="放在屏幕右下角" IsCheckable="True" Click="OverlayOption_Click"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
                         <md:PackIcon Kind="TuneVariant" Style="{StaticResource HeadingIcon}"/>
                         <TextBlock Text="计时设置" Style="{StaticResource Heading}"/>
-                    </StackPanel>
+                    </DockPanel>
                     <ListBox x:Name="ModeSelector" Style="{StaticResource Rows}" Grid.Row="6" Padding="3"
                              Background="{StaticResource Field}" ScrollViewer.VerticalScrollBarVisibility="Disabled"
                              SelectedIndex="0" SelectionChanged="ModeSelector_SelectionChanged"
@@ -166,7 +222,11 @@
                             <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                         <ListBoxItem><TextBlock Text="专注" HorizontalAlignment="Center"/></ListBoxItem>
-                        <ListBoxItem ToolTip="专注期间在左下角显示鲸鱼娘和实时键位，仅保存每日敲击总数">
+                        <ListBoxItem ToolTip="专注期间显示鲸鱼娘，支持精简显示和实时键盘">
+                            <ListBoxItem.Resources>
+                                <SolidColorBrush x:Key="Peach" Color="#E2EDFF"/>
+                                <SolidColorBrush x:Key="FocusInk" Color="#24569D"/>
+                            </ListBoxItem.Resources>
                             <TextBlock Text="代码" HorizontalAlignment="Center"/>
                         </ListBoxItem>
                         <ListBoxItem x:Name="CustomModeItem" ToolTip="为当前任务编排计时阶段">
@@ -179,22 +239,22 @@
                         <DockPanel>
                             <TextBlock Text="专注时长" VerticalAlignment="Center"/>
                             <TextBox x:Name="FocusMinutesBox" Style="{StaticResource Duration}" AutomationProperties.Name="专注分钟数"
-                                     TextChanged="SettingsBox_TextChanged"/>
+                                     LostKeyboardFocus="Duration_LostFocus" KeyDown="Duration_KeyDown"/>
                         </DockPanel>
                         <DockPanel>
                             <TextBlock Text="短休息" VerticalAlignment="Center"/>
                             <TextBox x:Name="ShortBreakMinutesBox" Style="{StaticResource Duration}" AutomationProperties.Name="短休息分钟数"
-                                     TextChanged="SettingsBox_TextChanged"/>
+                                     LostKeyboardFocus="Duration_LostFocus" KeyDown="Duration_KeyDown"/>
                         </DockPanel>
                         <DockPanel>
                             <TextBlock Text="长休息" VerticalAlignment="Center"/>
                             <TextBox x:Name="LongBreakMinutesBox" Style="{StaticResource Duration}" AutomationProperties.Name="长休息分钟数"
-                                     TextChanged="SettingsBox_TextChanged"/>
+                                     LostKeyboardFocus="Duration_LostFocus" KeyDown="Duration_KeyDown"/>
                         </DockPanel>
                         <DockPanel>
                             <TextBlock Text="长休息间隔" VerticalAlignment="Center"/>
                             <TextBox x:Name="LongBreakIntervalBox" Style="{StaticResource Duration}" AutomationProperties.Name="长休息间隔"
-                                     md:TextFieldAssist.SuffixText="个番茄" TextChanged="SettingsBox_TextChanged"/>
+                                     md:TextFieldAssist.SuffixText="个番茄" LostKeyboardFocus="Duration_LostFocus" KeyDown="Duration_KeyDown"/>
                         </DockPanel>
                     </UniformGrid>
                     <DockPanel x:Name="CustomSettingsPanel" Grid.Row="8" Visibility="Collapsed">
@@ -208,7 +268,7 @@
                                 <ComboBoxItem Content="专注"/>
                                 <ComboBoxItem Content="休息"/>
                             </ComboBox>
-                            <TextBox x:Name="StepMinutesBox" Style="{StaticResource Entry}" TextAlignment="Center"
+                            <TextBox x:Name="StepMinutesBox" KeyDown="StepMinutes_KeyDown" Style="{StaticResource Entry}" TextAlignment="Center"
                                      Padding="2,0,6,0" Margin="6,0" md:TextFieldAssist.SuffixText="分钟" Text="25"
                                      AutomationProperties.Name="阶段分钟数"/>
                         </DockPanel>
@@ -235,7 +295,7 @@
 
             <!-- 计时区随窗口等比缩放，最长时长为 180 分钟 -->
             <Viewbox Grid.Column="1" Margin="10,0" MaxWidth="466" MaxHeight="630" Stretch="Uniform">
-                <Grid x:Name="Clock" Width="408" Height="528" TextElement.Foreground="{StaticResource FocusBrush}"
+                <Grid x:Name="Clock" Width="408" Height="552" TextElement.Foreground="{StaticResource FocusBrush}"
                       TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="False">
                     <StackPanel>
                         <TextBlock x:Name="CurrentTaskText" TextAlignment="Center" FontSize="17" Height="36"
@@ -259,7 +319,7 @@
                             </StackPanel>
                         </Grid>
 
-                        <ProgressBar x:Name="LineProgress" Width="156" Height="4" Margin="0,24,0,26"
+                        <ProgressBar x:Name="LineProgress" Width="156" Height="4" Margin="0,19,0,21"
                                      Foreground="{Binding Stroke, ElementName=Dial}" Background="#E7E2DC"
                                      AutomationProperties.Name="当前阶段进度">
                             <ProgressBar.Template>
@@ -272,20 +332,36 @@
                             </ProgressBar.Template>
                         </ProgressBar>
 
-                        <Grid Width="218" Height="60">
-                            <Border Background="{Binding Stroke, ElementName=Dial}" CornerRadius="30" Margin="6,5">
-                                <Border.Effect>
-                                    <DropShadowEffect Direction="270" BlurRadius="23" ShadowDepth="7" Opacity=".2" Color="#813524"/>
-                                </Border.Effect>
-                            </Border>
-                            <Button x:Name="StartBt" Style="{StaticResource Action}" Height="60" Background="{Binding Stroke, ElementName=Dial}"
-                                    md:ButtonAssist.CornerRadius="30" Click="StartBt_Click">
-                                <StackPanel Orientation="Horizontal">
-                                    <md:PackIcon x:Name="StartIcon" Kind="Play" Width="27" Height="27" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="StartText" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </StackPanel>
+                        <Grid Width="366" Height="60">
+                            <Button x:Name="ResetBt" HorizontalAlignment="Left" Width="46" Height="46"
+                                    Style="{StaticResource IconButton}" Background="White" Visibility="Collapsed"
+                                    md:ButtonAssist.CornerRadius="23" Click="ResetBt_Click"
+                                    ToolTip="重置本阶段，重新编辑计划" AutomationProperties.Name="重置本阶段">
+                                <md:PackIcon Kind="Restart" Width="25" Height="25"/>
+                            </Button>
+                            <Grid Width="218" Height="60">
+                                <Border Background="{Binding Stroke, ElementName=Dial}" CornerRadius="30" Margin="6,5">
+                                    <Border.Effect>
+                                        <DropShadowEffect Direction="270" BlurRadius="23" ShadowDepth="7" Opacity=".2" Color="#813524"/>
+                                    </Border.Effect>
+                                </Border>
+                                <Button x:Name="StartBt" Style="{StaticResource Action}" Height="60" Background="{Binding Stroke, ElementName=Dial}"
+                                        md:ButtonAssist.CornerRadius="30" Click="StartBt_Click" ToolTip="开始或暂停  Ctrl + Enter">
+                                    <StackPanel Orientation="Horizontal">
+                                        <md:PackIcon x:Name="StartIcon" Kind="Play" Width="27" Height="27" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="StartText" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Button x:Name="SkipBreakBt" HorizontalAlignment="Right" Width="46" Height="46"
+                                    Style="{StaticResource IconButton}" Background="White" Visibility="Collapsed"
+                                    md:ButtonAssist.CornerRadius="23" Click="SkipBreak_Click"
+                                    ToolTip="跳过本次休息" AutomationProperties.Name="跳过本次休息">
+                                <md:PackIcon Kind="SkipNext" Width="24" Height="24"/>
                             </Button>
                         </Grid>
+                        <TextBlock x:Name="NextText" TextAlignment="Center" FontSize="14" Margin="0,17,0,0"
+                                   Foreground="{StaticResource SecondaryInk}"/>
                     </StackPanel>
                 </Grid>
             </Viewbox>
@@ -357,6 +433,10 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel ToolTip="{Binding Title}">
+                                            <Button DockPanel.Dock="Right" Tag="{Binding}" Style="{StaticResource IconButton}" Height="24" Width="24"
+                                                    ToolTip="从列表中移除" AutomationProperties.Name="从列表中移除" Click="RemoveSong_Click">
+                                                <md:PackIcon Kind="Close" Width="15" Height="15"/>
+                                            </Button>
                                         <md:PackIcon Kind="MusicNoteOutline" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
                                     </DockPanel>
@@ -374,9 +454,17 @@
                         </StackPanel>
                     </Button>
                     <MediaElement x:Name="MediaPlayer" Width="0" Height="0" Volume="0.7" LoadedBehavior="Manual"
-                                  MediaOpened="MediaPlayer_MediaOpened" MediaEnded="MediaPlayer_MediaEnded"/>
+                                  MediaFailed="MediaPlayer_MediaFailed" MediaOpened="MediaPlayer_MediaOpened" MediaEnded="MediaPlayer_MediaEnded"/>
                 </Grid>
             </Border>
         </Grid>
+        <Border x:Name="Notice" Background="#303640" CornerRadius="14" VerticalAlignment="Center"
+                HorizontalAlignment="Center" Visibility="Collapsed" Padding="16,9" MaxWidth="455">
+            <DockPanel>
+                <Button x:Name="UndoBt" DockPanel.Dock="Right" Style="{StaticResource Action}" Content="撤销"
+                        Padding="10,0" Height="26" Foreground="#FFE3C6" Margin="12,0,0,0" Background="#20FFFFFF" Click="Undo_Click"/>
+                <TextBlock x:Name="NoticeText" Foreground="White" TextWrapping="Wrap" VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
     </Grid>
 </Window>

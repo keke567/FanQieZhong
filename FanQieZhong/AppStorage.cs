@@ -11,6 +11,9 @@ namespace FanQieZhong
         public static string DataDirectory { get; } = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FanQieZhong");
 
+        public static event Action<string>? StorageError;
+        private static readonly HashSet<string> UnreadableFiles = new();
+
         public static T Load<T>(string fileName) where T : new()
         {
             try
@@ -21,23 +24,31 @@ namespace FanQieZhong
                 string json = File.ReadAllText(path);
                 return JsonSerializer.Deserialize<T>(json, JsonOptions) ?? new T();
             }
-            catch
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
             {
+                // 读取失败时禁止用默认值覆盖用户原来的数据。
+                UnreadableFiles.Add(fileName);
+                StorageError?.Invoke($"无法读取 {fileName}，已保留原文件");
                 return new T();
             }
         }
 
-        public static void Save<T>(string fileName, T data)
+        public static bool Save<T>(string fileName, T data)
         {
+            if (UnreadableFiles.Contains(fileName)) return false;
+            string path = Path.Combine(DataDirectory, fileName);
+            string tempPath = path + "." + Environment.ProcessId + ".tmp";
             try
             {
                 Directory.CreateDirectory(DataDirectory);
-                File.WriteAllText(Path.Combine(DataDirectory, fileName),
-                    JsonSerializer.Serialize(data, JsonOptions));
+                File.WriteAllText(tempPath, JsonSerializer.Serialize(data, JsonOptions));
+                File.Move(tempPath, path, overwrite: true);
+                return true;
             }
-            catch
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
             {
-                // 本地存储失败不影响主流程
+                StorageError?.Invoke($"无法保存 {fileName}，请检查磁盘空间和写入权限");
+                return false;
             }
         }
     }

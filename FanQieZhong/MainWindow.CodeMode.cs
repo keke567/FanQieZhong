@@ -28,7 +28,7 @@ public partial class MainWindow
     private bool StartCompanion()
     {
         if (_overlay != null) return true;
-        _overlay = new CodeOverlay();
+        _overlay = new CodeOverlay(_settings.CompactCompanion, _settings.CompanionOnRight);
         _overlay.UpdateTime(TimeText.Text);
         _overlay.Keystroke += CountKeystroke;
         _overlay.Show();
@@ -65,8 +65,7 @@ public partial class MainWindow
     {
         if (DateTime.Today != _typingDate) SetTypingDay();
         if (!_countsChanged) return;
-        AppStorage.Save("stats.json", _stats);
-        _countsChanged = false;
+        _countsChanged = !AppStorage.Save("stats.json", _stats);
     }
 
     private void StopCompanion()

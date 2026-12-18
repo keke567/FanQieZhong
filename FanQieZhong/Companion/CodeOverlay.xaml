@@ -8,9 +8,9 @@
         Background="Transparent" IsHitTestVisible="False" Focusable="False"
         FontFamily="Segoe UI, Microsoft YaHei UI" Width="416" Height="252">
     <Viewbox>
-        <Grid Width="476" Height="288">
+        <Grid x:Name="Layout" Width="476" Height="288">
             <Canvas ClipToBounds="True">
-                <Canvas>
+                <Canvas x:Name="Character">
                     <Canvas.RenderTransform><TranslateTransform x:Name="PlayerOffset"/></Canvas.RenderTransform>
                     <Image x:Name="Player" Canvas.Left="106" Canvas.Top="-5" Width="264" Height="149"/>
                     <Border x:Name="EchoCap" Canvas.Left="201" Canvas.Top="101" Width="38" Height="19"
@@ -24,7 +24,7 @@
                     BorderThickness="1" CornerRadius="16" Padding="11,10,11,8">
                 <StackPanel>
                     <local:PhysicalKeyboard x:Name="Board"/>
-                    <DockPanel Margin="4,6,4,0" Height="20" TextElement.Foreground="White">
+                    <DockPanel x:Name="StatusBar" Margin="4,6,4,0" Height="20" TextElement.Foreground="White">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <md:PackIcon Kind="KeyboardOutline" VerticalAlignment="Center" Foreground="#AACDFF"/>
                             <TextBlock x:Name="CountText" VerticalAlignment="Center" Margin="7,0,0,0" FontSize="13"/>

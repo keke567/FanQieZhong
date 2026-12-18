@@ -10,7 +10,28 @@ namespace FanQieZhong
         public int LongBreakMinutes { get; set; } = 15;
         public int LongBreakInterval { get; set; } = 4;
         public bool FreeCodeMode { get; set; }
+        public bool CompactCompanion { get; set; }
+        public bool CompanionOnRight { get; set; }
         public bool AutoStartNext { get; set; } = false;
+    }
+
+    public enum PomodoroPhase { Focus, ShortBreak, LongBreak }
+
+    public class SessionState
+    {
+        public string? TaskId { get; set; }
+        public PomodoroPhase Phase { get; set; }
+        public int CycleCount { get; set; }
+        public int StepIndex { get; set; }
+        public double? RemainingSeconds { get; set; }
+    }
+
+    public class MusicState
+    {
+        public List<string> Files { get; set; } = new();
+        public string? SelectedFile { get; set; }
+        public double Volume { get; set; } = 0.7;
+        public bool RepeatOne { get; set; }
     }
 
     public class CustomStep
@@ -79,7 +100,7 @@ namespace FanQieZhong
             get
             {
                 string prefix = IsDone ? "✓ " : string.Empty;
-                string suffix = Pomodoros > 0 ? $" (🍅×{Pomodoros})" : string.Empty;
+                string suffix = Pomodoros > 0 ? $"  ·  {Pomodoros} 个番茄" : string.Empty;
                 return prefix + Title + suffix;
             }
         }
