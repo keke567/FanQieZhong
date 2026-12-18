@@ -1,0 +1,69 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "E:\\FanQieZhong\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|e:\\fanqiezhong\\fanqiezhong\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
+      "RelativeMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|solutionrelative:fanqiezhong\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|e:\\fanqiezhong\\fanqiezhong\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|solutionrelative:fanqiezhong\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|e:\\fanqiezhong\\fanqiezhong\\app.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
+      "RelativeMoniker": "D:0:0:{0118716D-F43F-A031-A9A4-0A647258B9C8}|FanQieZhong\\FanQieZhong.csproj|solutionrelative:fanqiezhong\\app.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 1,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "App.xaml",
+              "DocumentMoniker": "E:\\FanQieZhong\\FanQieZhong\\App.xaml",
+              "RelativeDocumentMoniker": "FanQieZhong\\App.xaml",
+              "ToolTip": "E:\\FanQieZhong\\FanQieZhong\\App.xaml",
+              "RelativeToolTip": "FanQieZhong\\App.xaml",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
+              "WhenOpened": "2026-12-09T04:06:54.435Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MainWindow.xaml",
+              "DocumentMoniker": "E:\\FanQieZhong\\FanQieZhong\\MainWindow.xaml",
+              "RelativeDocumentMoniker": "FanQieZhong\\MainWindow.xaml",
+              "ToolTip": "E:\\FanQieZhong\\FanQieZhong\\MainWindow.xaml",
+              "RelativeToolTip": "FanQieZhong\\MainWindow.xaml",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
+              "WhenOpened": "2026-12-09T04:05:44.204Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "MainWindow.xaml.cs",
+              "DocumentMoniker": "E:\\FanQieZhong\\FanQieZhong\\MainWindow.xaml.cs",
+              "RelativeDocumentMoniker": "FanQieZhong\\MainWindow.xaml.cs",
+              "ToolTip": "E:\\FanQieZhong\\FanQieZhong\\MainWindow.xaml.cs",
+              "RelativeToolTip": "FanQieZhong\\MainWindow.xaml.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAQAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T04:05:44.13Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
