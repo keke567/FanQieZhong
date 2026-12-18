@@ -10,9 +10,15 @@ namespace FanQieZhong
         public int LongBreakMinutes { get; set; } = 15;
         public int LongBreakInterval { get; set; } = 4;
         public bool AutoStartNext { get; set; } = false;
-        public bool CustomMode { get; set; } = false;
-        public int CustomFocusMinutes { get; set; } = 25;
-        public int CustomBreakMinutes { get; set; } = 5;
+    }
+
+    public class CustomStep
+    {
+        public bool IsFocus { get; set; } = true;
+        public int Minutes { get; set; } = 25;
+
+        [JsonIgnore]
+        public string DisplayText => $"{(IsFocus ? "专注" : "休息")}  {Minutes} 分钟";
     }
 
     public class TaskItem : INotifyPropertyChanged
@@ -22,8 +28,6 @@ namespace FanQieZhong
         private int _pomodoros;
 
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
-        public int FocusMinutes { get; set; } = 25;
-        public int BreakMinutes { get; set; } = 5;
 
         public string Title
         {
@@ -57,6 +61,15 @@ namespace FanQieZhong
                 OnPropertyChanged(nameof(DisplayTitle));
             }
         }
+
+        /// <summary>该任务是否使用自定义模式</summary>
+        public bool CustomMode { get; set; }
+
+        /// <summary>该任务自定义模式下的专注/休息时长列表</summary>
+        public List<CustomStep> CustomSteps { get; set; } = new();
+
+        /// <summary>任务被勾选完成的日期（yyyy-MM-dd），用于今日统计</summary>
+        public string? CompletedDate { get; set; }
 
         [JsonIgnore]
         public string DisplayTitle

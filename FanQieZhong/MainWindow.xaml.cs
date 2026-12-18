@@ -41,6 +41,7 @@ namespace FanQieZhong
         private bool _isRunning;
         private bool _phaseStarted;
         private int _cycleCount;
+        private int _customStepIndex;
         private string? _currentTaskId;
         private bool _isLoadingUi = true;
 
@@ -70,6 +71,7 @@ namespace FanQieZhong
             // 初始状态：面板显示
             LeftPanel.RenderTransform.SetValue(TranslateTransform.XProperty, 0.0);
             RightPanel.RenderTransform.SetValue(TranslateTransform.XProperty, 0.0);
+            TopPanel.RenderTransform.SetValue(TranslateTransform.YProperty, 0.0);
             // ===== BGM 初始化 =====
             MediaPlayer.Volume = VolumeSlider.Value;
             RefreshPlayList();
@@ -99,7 +101,13 @@ namespace FanQieZhong
             {
                 foreach (var task in loadedTasks)
                 {
-                    if (task != null) _tasks.Add(task);
+                    if (task == null) continue;
+                    task.CustomSteps ??= new List<CustomStep>();
+                    foreach (var step in task.CustomSteps)
+                    {
+                        if (step != null) step.Minutes = Math.Clamp(step.Minutes, 1, 180);
+                    }
+                    _tasks.Add(task);
                 }
             }
 
@@ -112,13 +120,8 @@ namespace FanQieZhong
             LongBreakMinutesBox.Text = _settings.LongBreakMinutes.ToString();
             LongBreakIntervalBox.Text = _settings.LongBreakInterval.ToString();
             AutoStartCheckBox.IsChecked = _settings.AutoStartNext;
-            StandardModeRadio.IsChecked = !_settings.CustomMode;
-            CustomModeRadio.IsChecked = _settings.CustomMode;
-            CustomFocusBox.Text = _settings.CustomFocusMinutes.ToString();
-            CustomBreakBox.Text = _settings.CustomBreakMinutes.ToString();
             _isLoadingUi = false;
 
-            ApplyModeUi();
             RefreshTaskList();
             UpdateTodayStats();
             ResetTimer();
@@ -137,21 +140,50 @@ namespace FanQieZhong
             _settings.ShortBreakMinutes = Math.Clamp(_settings.ShortBreakMinutes, 1, 60);
             _settings.LongBreakMinutes = Math.Clamp(_settings.LongBreakMinutes, 1, 120);
             _settings.LongBreakInterval = Math.Clamp(_settings.LongBreakInterval, 1, 12);
-            _settings.CustomFocusMinutes = Math.Clamp(_settings.CustomFocusMinutes, 1, 180);
-            _settings.CustomBreakMinutes = Math.Clamp(_settings.CustomBreakMinutes, 1, 60);
         }
 
         #endregion
 
         #region 番茄钟
 
+        private TaskItem? GetSelectedTask()
+        {
+            return _currentTaskId == null
+                ? null
+                : _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
+        }
+
+        private bool IsCustomMode => GetSelectedTask()?.CustomMode == true;
+
+        private List<CustomStep>? GetCurrentSteps()
+        {
+            return GetSelectedTask()?.CustomSteps;
+        }
+
+        private void EnsureCustomStepIndex()
+        {
+            var steps = GetCurrentSteps();
+            if (steps == null || steps.Count == 0)
+            {
+                _customStepIndex = 0;
+                return;
+            }
+
+            if (_customStepIndex < 0 || _customStepIndex >= steps.Count)
+            {
+                _customStepIndex = 0;
+            }
+        }
+
         private int GetPhaseSeconds(PomodoroPhase phase)
         {
-            if (_settings.CustomMode)
+            if (IsCustomMode)
             {
-                return phase == PomodoroPhase.Focus
-                    ? GetCustomFocusMinutes() * 60
-                    : GetCustomBreakMinutes() * 60;
+                var steps = GetCurrentSteps();
+                if (steps == null || steps.Count == 0) return 0;
+
+                EnsureCustomStepIndex();
+                return Math.Max(1, steps[_customStepIndex].Minutes) * 60;
             }
 
             return phase switch
@@ -163,33 +195,27 @@ namespace FanQieZhong
             };
         }
 
-        private TaskItem? GetSelectedTask()
-        {
-            return _currentTaskId == null
-                ? null
-                : _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
-        }
-
-        private int GetCustomFocusMinutes()
-        {
-            var task = GetSelectedTask();
-            int minutes = task != null ? task.FocusMinutes : _settings.CustomFocusMinutes;
-            return Math.Clamp(minutes, 1, 180);
-        }
-
-        private int GetCustomBreakMinutes()
-        {
-            var task = GetSelectedTask();
-            int minutes = task != null ? task.BreakMinutes : _settings.CustomBreakMinutes;
-            return Math.Clamp(minutes, 1, 60);
-        }
-
         private void ResetTimer()
         {
             _timer.Stop();
             _phaseStopwatch.Reset();
             _isRunning = false;
             _phaseStarted = false;
+
+            if (IsCustomMode)
+            {
+                var steps = GetCurrentSteps();
+                if (steps != null && steps.Count > 0)
+                {
+                    EnsureCustomStepIndex();
+                    _phase = steps[_customStepIndex].IsFocus ? PomodoroPhase.Focus : PomodoroPhase.ShortBreak;
+                }
+                else
+                {
+                    _phase = PomodoroPhase.Focus;
+                }
+            }
+
             _remainingSeconds = GetPhaseSeconds(_phase);
             UpdatePhaseUi();
             UpdateTimeText();
@@ -199,9 +225,22 @@ namespace FanQieZhong
 
         private void StartTimer()
         {
+            if (IsCustomMode)
+            {
+                var steps = GetCurrentSteps();
+                if (steps == null || steps.Count == 0)
+                {
+                    MessageBox.Show(this, "请先为当前任务添加专注或休息时间。", "提示",
+                        MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
+                EnsureCustomStepIndex();
+            }
+
             if (_remainingSeconds <= 0)
             {
                 _remainingSeconds = GetPhaseSeconds(_phase);
+                if (_remainingSeconds <= 0) return;
             }
 
             _remainingAtStartSeconds = _remainingSeconds;
@@ -254,24 +293,30 @@ namespace FanQieZhong
             _phaseStopwatch.Stop();
             _isRunning = false;
 
+            if (IsCustomMode)
+            {
+                var steps = GetCurrentSteps();
+                if (steps == null || steps.Count == 0)
+                {
+                    ResetTimer();
+                    return;
+                }
+
+                EnsureCustomStepIndex();
+                var step = steps[_customStepIndex];
+                if (step.IsFocus)
+                {
+                    RecordFocusComplete(step.Minutes);
+                }
+
+                AdvanceCustomStep();
+                return;
+            }
+
             PomodoroPhase finished = _phase;
             string message;
 
-            if (_settings.CustomMode)
-            {
-                if (finished == PomodoroPhase.Focus)
-                {
-                    RecordFocusComplete(GetCustomFocusMinutes());
-                    _phase = PomodoroPhase.ShortBreak;
-                    message = "专注完成！休息一下吧。";
-                }
-                else
-                {
-                    _phase = PomodoroPhase.Focus;
-                    message = "休息结束，开始专注吧。";
-                }
-            }
-            else if (finished == PomodoroPhase.Focus)
+            if (finished == PomodoroPhase.Focus)
             {
                 RecordFocusComplete(_settings.FocusMinutes);
                 _cycleCount++;
@@ -315,6 +360,48 @@ namespace FanQieZhong
             }
         }
 
+        /// <summary>自定义模式：按列表顺序推进到下一项</summary>
+        private void AdvanceCustomStep()
+        {
+            var task = GetSelectedTask();
+            var steps = task?.CustomSteps;
+            if (steps == null || steps.Count == 0)
+            {
+                ResetTimer();
+                return;
+            }
+
+            _customStepIndex++;
+            if (_customStepIndex >= steps.Count)
+            {
+                // 全部完成，回到第一项待开始
+                _customStepIndex = 0;
+                _phase = steps[0].IsFocus ? PomodoroPhase.Focus : PomodoroPhase.ShortBreak;
+                _phaseStarted = false;
+                _remainingSeconds = GetPhaseSeconds(_phase);
+                UpdatePhaseUi();
+                UpdateTimeText();
+                UpdateProgress();
+                UpdateStartButton();
+                ShowPanels();
+
+                SystemSounds.Exclamation.Play();
+                MessageBox.Show(this, "自定义计划全部完成！", "番茄钟",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            _phase = steps[_customStepIndex].IsFocus ? PomodoroPhase.Focus : PomodoroPhase.ShortBreak;
+            _phaseStarted = false;
+            _remainingSeconds = GetPhaseSeconds(_phase);
+            UpdatePhaseUi();
+            UpdateTimeText();
+            UpdateProgress();
+
+            SystemSounds.Exclamation.Play();
+            StartTimer();
+        }
+
         private void RecordFocusComplete(int focusMinutes)
         {
             string today = DateTime.Now.ToString("yyyy-MM-dd");
@@ -339,31 +426,41 @@ namespace FanQieZhong
         {
             string today = DateTime.Now.ToString("yyyy-MM-dd");
             var day = _stats.Days.FirstOrDefault(d => d.Date == today);
-            TodayPomodorosText.Text = $"{day?.Pomodoros ?? 0} 个";
-            TodayFocusText.Text = $"{day?.FocusMinutes ?? 0} 分钟";
+            TodayTotalText.Text = $"专注 {day?.FocusMinutes ?? 0} 分钟";
+
+            var completed = _tasks
+                .Where(t => t.IsDone && t.CompletedDate == today)
+                .Select(t => t.Title)
+                .ToList();
+            TodayTasksList.ItemsSource = completed;
+            TodayTasksEmptyText.Visibility = completed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void UpdatePhaseUi()
         {
-            int total = GetPhaseSeconds(_phase);
+            int total = Math.Max(1, GetPhaseSeconds(_phase));
             DeterminateCircularProgress.Maximum = total;
             LineProgress.Maximum = total;
 
-            if (_settings.CustomMode)
+            if (IsCustomMode)
             {
                 var task = GetSelectedTask();
-                if (_phase == PomodoroPhase.Focus)
+                var steps = GetCurrentSteps();
+                if (steps == null || steps.Count == 0)
                 {
-                    PhaseText.Text = "专注";
+                    PhaseText.Text = "自定义";
                     PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                    RoundText.Text = task != null ? $"任务：{task.Title}" : "自定义计时";
+                    RoundText.Text = "请先添加专注 / 休息时间";
+                    return;
                 }
-                else
-                {
-                    PhaseText.Text = "休息";
-                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x19, 0x76, 0xD2));
-                    RoundText.Text = task != null ? $"{task.Title} · 休息" : "自定义休息";
-                }
+
+                EnsureCustomStepIndex();
+                var step = steps[_customStepIndex];
+                PhaseText.Text = step.IsFocus ? "专注" : "休息";
+                PhaseText.Foreground = step.IsFocus
+                    ? new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50))
+                    : new SolidColorBrush(Color.FromRgb(0x19, 0x76, 0xD2));
+                RoundText.Text = $"{task?.Title} · 第 {_customStepIndex + 1}/{steps.Count} 项";
                 return;
             }
 
@@ -396,7 +493,7 @@ namespace FanQieZhong
 
         private void UpdateProgress()
         {
-            int total = GetPhaseSeconds(_phase);
+            int total = Math.Max(1, GetPhaseSeconds(_phase));
             double elapsed = Math.Clamp(total - _remainingSeconds, 0, total);
             DeterminateCircularProgress.Value = elapsed;
             LineProgress.Value = elapsed;
@@ -408,7 +505,7 @@ namespace FanQieZhong
             {
                 StartBt.Content = "暂停";
             }
-            else if (_remainingSeconds < GetPhaseSeconds(_phase))
+            else if (_phaseStarted)
             {
                 StartBt.Content = "继续";
             }
@@ -434,18 +531,22 @@ namespace FanQieZhong
         {
             var leftOut = FindResource("LeftPanelOut") as Storyboard;
             var rightOut = FindResource("RightPanelOut") as Storyboard;
+            var topOut = FindResource("TopPanelOut") as Storyboard;
 
             leftOut?.Begin();
             rightOut?.Begin();
+            topOut?.Begin();
         }
 
         private void ShowPanels()
         {
             var leftIn = FindResource("LeftPanelIn") as Storyboard;
             var rightIn = FindResource("RightPanelIn") as Storyboard;
+            var topIn = FindResource("TopPanelIn") as Storyboard;
 
             leftIn?.Begin();
             rightIn?.Begin();
+            topIn?.Begin();
         }
 
         #endregion
@@ -504,76 +605,49 @@ namespace FanQieZhong
         {
             if (_isLoadingUi) return;
 
-            bool custom = CustomModeRadio.IsChecked == true;
-            if (_settings.CustomMode == custom) return;
+            var task = GetSelectedTask();
+            if (task == null) return;
 
-            _settings.CustomMode = custom;
-            AppStorage.Save("settings.json", _settings);
+            bool custom = CustomModeRadio.IsChecked == true;
+            if (task.CustomMode == custom) return;
+
+            task.CustomMode = custom;
+            AppStorage.Save("tasks.json", _tasks);
 
             _phase = PomodoroPhase.Focus;
             _cycleCount = 0;
+            _customStepIndex = 0;
             ApplyModeUi();
-            LoadCustomBoxesFromTask();
+            RefreshStepList();
             ResetTimer();
             ShowPanels();
         }
 
         private void ApplyModeUi()
         {
-            bool custom = _settings.CustomMode;
-            StandardSettingsPanel.Visibility = custom ? Visibility.Collapsed : Visibility.Visible;
+            var task = GetSelectedTask();
+            bool custom = task?.CustomMode == true;
+
             CustomSettingsPanel.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
-            ModeHintText.Text = custom
-                ? "自定义模式：为任务设置专属专注/休息时长，专注与休息交替进行"
-                : $"标准番茄学习法：专注 {_settings.FocusMinutes} 分钟 + 休息 {_settings.ShortBreakMinutes} 分钟，每 {_settings.LongBreakInterval} 个番茄长休息 {_settings.LongBreakMinutes} 分钟";
-        }
+            StandardSettingsPanel.Visibility = custom ? Visibility.Collapsed : Visibility.Visible;
 
-        private void LoadCustomBoxesFromTask()
-        {
-            var task = GetSelectedTask();
-            _isLoadingUi = true;
-            CustomFocusBox.Text = (task != null ? task.FocusMinutes : _settings.CustomFocusMinutes).ToString();
-            CustomBreakBox.Text = (task != null ? task.BreakMinutes : _settings.CustomBreakMinutes).ToString();
-            _isLoadingUi = false;
-        }
-
-        private void CustomBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_isLoadingUi) return;
-
-            int focus = ParseClamped(CustomFocusBox.Text, 1, 180, _settings.CustomFocusMinutes);
-            int breakMinutes = ParseClamped(CustomBreakBox.Text, 1, 60, _settings.CustomBreakMinutes);
-
-            bool settingsChanged = focus != _settings.CustomFocusMinutes
-                                   || breakMinutes != _settings.CustomBreakMinutes;
-            _settings.CustomFocusMinutes = focus;
-            _settings.CustomBreakMinutes = breakMinutes;
-            if (settingsChanged) AppStorage.Save("settings.json", _settings);
-
-            var task = GetSelectedTask();
-            if (task != null)
+            if (task == null)
             {
-                bool taskChanged = task.FocusMinutes != focus || task.BreakMinutes != breakMinutes;
-                task.FocusMinutes = focus;
-                task.BreakMinutes = breakMinutes;
-                if (taskChanged) AppStorage.Save("tasks.json", _tasks);
+                ModeHintText.Text = "请先添加或选择一个任务，再为该任务选择模式";
             }
-
-            if (!_settings.CustomMode) return;
-
-            if (!_phaseStarted && !_isRunning)
+            else if (custom)
             {
-                ResetTimer();
+                ModeHintText.Text = "自定义模式：在下方添加专注 / 休息时间，按列表顺序依次计时";
             }
             else
             {
-                UpdatePhaseUi();
+                ModeHintText.Text = $"专注模式：标准番茄学习法，专注 {_settings.FocusMinutes} 分钟 + 短休息 {_settings.ShortBreakMinutes} 分钟，每 {_settings.LongBreakInterval} 个番茄长休息 {_settings.LongBreakMinutes} 分钟";
             }
         }
 
         #endregion
 
-        #region 任务列表
+        #region 任务列表与自定义时长列表
 
         private void RefreshTaskList()
         {
@@ -594,14 +668,37 @@ namespace FanQieZhong
             }
 
             UpdateCurrentTaskText();
+            UpdateSelectedTaskUi();
         }
 
         private void UpdateCurrentTaskText()
         {
-            var task = _currentTaskId == null
-                ? null
-                : _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
+            var task = GetSelectedTask();
             CurrentTaskText.Text = task == null ? "当前任务：未选择" : $"当前任务：{task.Title}";
+        }
+
+        private void UpdateSelectedTaskUi()
+        {
+            var task = GetSelectedTask();
+            bool hasTask = task != null;
+
+            StandardModeRadio.IsEnabled = hasTask;
+            CustomModeRadio.IsEnabled = hasTask;
+
+            _isLoadingUi = true;
+            StandardModeRadio.IsChecked = hasTask && task!.CustomMode == false;
+            CustomModeRadio.IsChecked = hasTask && task!.CustomMode;
+            _isLoadingUi = false;
+
+            ApplyModeUi();
+            RefreshStepList();
+        }
+
+        private void RefreshStepList()
+        {
+            var task = GetSelectedTask();
+            StepListBox.ItemsSource = null;
+            StepListBox.ItemsSource = task?.CustomSteps;
         }
 
         private void AddTaskBt_Click(object sender, RoutedEventArgs e)
@@ -609,22 +706,21 @@ namespace FanQieZhong
             string title = NewTaskInput.Text.Trim();
             if (string.IsNullOrEmpty(title)) return;
 
-            var task = new TaskItem
-            {
-                Title = title,
-                FocusMinutes = _settings.CustomMode
-                    ? ParseClamped(CustomFocusBox.Text, 1, 180, _settings.CustomFocusMinutes)
-                    : _settings.CustomFocusMinutes,
-                BreakMinutes = _settings.CustomMode
-                    ? ParseClamped(CustomBreakBox.Text, 1, 60, _settings.CustomBreakMinutes)
-                    : _settings.CustomBreakMinutes
-            };
+            var task = new TaskItem { Title = title };
             _tasks.Add(task);
             NewTaskInput.Clear();
             _currentTaskId = task.Id;
             RefreshTaskList();
             TaskListBox.SelectedItem = task;
             AppStorage.Save("tasks.json", _tasks);
+
+            if (!_phaseStarted && !_isRunning)
+            {
+                _phase = PomodoroPhase.Focus;
+                _cycleCount = 0;
+                _customStepIndex = 0;
+                ResetTimer();
+            }
         }
 
         private void NewTaskInput_KeyDown(object sender, KeyEventArgs e)
@@ -642,19 +738,21 @@ namespace FanQieZhong
             {
                 _currentTaskId = task.Id;
             }
-            UpdateCurrentTaskText();
 
-            if (_settings.CustomMode)
+            UpdateCurrentTaskText();
+            UpdateSelectedTaskUi();
+
+            if (!_phaseStarted && !_isRunning)
             {
-                LoadCustomBoxesFromTask();
-                if (!_phaseStarted && !_isRunning)
-                {
-                    ResetTimer();
-                }
-                else
-                {
-                    UpdatePhaseUi();
-                }
+                _phase = PomodoroPhase.Focus;
+                _cycleCount = 0;
+                _customStepIndex = 0;
+                ResetTimer();
+            }
+            else
+            {
+                UpdatePhaseUi();
+                UpdateStartButton();
             }
         }
 
@@ -663,7 +761,9 @@ namespace FanQieZhong
             if (sender is CheckBox checkBox && checkBox.DataContext is TaskItem task)
             {
                 task.IsDone = checkBox.IsChecked == true;
+                task.CompletedDate = task.IsDone ? DateTime.Now.ToString("yyyy-MM-dd") : null;
                 AppStorage.Save("tasks.json", _tasks);
+                UpdateTodayStats();
             }
         }
 
@@ -675,19 +775,75 @@ namespace FanQieZhong
                 if (_currentTaskId == task.Id) _currentTaskId = null;
                 RefreshTaskList();
                 AppStorage.Save("tasks.json", _tasks);
+                UpdateTodayStats();
 
-                if (_settings.CustomMode)
+                if (!_phaseStarted && !_isRunning)
                 {
-                    LoadCustomBoxesFromTask();
-                    if (!_phaseStarted && !_isRunning)
-                    {
-                        ResetTimer();
-                    }
-                    else
-                    {
-                        UpdatePhaseUi();
-                    }
+                    _phase = PomodoroPhase.Focus;
+                    _cycleCount = 0;
+                    _customStepIndex = 0;
+                    ResetTimer();
                 }
+                else
+                {
+                    UpdatePhaseUi();
+                }
+            }
+        }
+
+        private void AddStepBt_Click(object sender, RoutedEventArgs e)
+        {
+            var task = GetSelectedTask();
+            if (task == null) return;
+
+            if (!int.TryParse(StepMinutesBox.Text.Trim(), out int minutes))
+            {
+                MessageBox.Show(this, "请输入正确的分钟数。", "提示",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            minutes = Math.Clamp(minutes, 1, 180);
+            task.CustomSteps ??= new List<CustomStep>();
+            task.CustomSteps.Add(new CustomStep
+            {
+                IsFocus = StepTypeBox.SelectedIndex == 0,
+                Minutes = minutes
+            });
+
+            AppStorage.Save("tasks.json", _tasks);
+            RefreshStepList();
+
+            if (!_phaseStarted && !_isRunning)
+            {
+                ResetTimer();
+            }
+            else
+            {
+                UpdatePhaseUi();
+            }
+        }
+
+        private void DeleteStep_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.Tag is not CustomStep step) return;
+
+            var task = GetSelectedTask();
+            if (task?.CustomSteps == null) return;
+
+            task.CustomSteps.Remove(step);
+            if (_customStepIndex >= task.CustomSteps.Count) _customStepIndex = 0;
+
+            AppStorage.Save("tasks.json", _tasks);
+            RefreshStepList();
+
+            if (!_phaseStarted && !_isRunning)
+            {
+                ResetTimer();
+            }
+            else
+            {
+                UpdatePhaseUi();
             }
         }
 

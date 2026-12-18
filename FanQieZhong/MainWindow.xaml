@@ -3,9 +3,9 @@
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="番茄钟 A1.0"
-        Height="620"
+        Height="700"
         Width="920"
-        MinHeight="560"
+        MinHeight="620"
         MinWidth="860"
         Loaded="Window_Loaded">
 
@@ -49,17 +49,105 @@
                 To="0"
                 Duration="0:0:0.4" />
         </Storyboard>
+
+        <!-- 顶部今日统计框：向上滑出隐藏 -->
+        <Storyboard x:Key="TopPanelOut">
+            <DoubleAnimation
+                Storyboard.TargetName="TopPanel"
+                Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                From="0"
+                To="-100"
+                Duration="0:0:0.4" />
+        </Storyboard>
+
+        <!-- 顶部今日统计框：向下滑入显示 -->
+        <Storyboard x:Key="TopPanelIn">
+            <DoubleAnimation
+                Storyboard.TargetName="TopPanel"
+                Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                From="-100"
+                To="0"
+                Duration="0:0:0.4" />
+        </Storyboard>
     </Window.Resources>
 
     <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1*" MaxWidth="280"/>
             <ColumnDefinition Width="2*"/>
             <ColumnDefinition Width="1*" MaxWidth="220"/>
         </Grid.ColumnDefinitions>
 
+        <!-- 顶部今日统计框（时间显示正上方） -->
+        <Border x:Name="TopPanel"
+                Grid.Row="0"
+                Grid.ColumnSpan="3"
+                Height="96"
+                Background="#E8F5E9"
+                CornerRadius="12"
+                Padding="12,8"
+                Margin="0,0,0,10">
+            <Border.RenderTransform>
+                <TranslateTransform X="0" Y="0" />
+            </Border.RenderTransform>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="今日统计"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="#2E7D32"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="TodayTotalText"
+                           Grid.Row="0" Grid.Column="1"
+                           Text="专注 0 分钟"
+                           FontSize="12"
+                           Foreground="#33691E"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="TodayTasksEmptyText"
+                           Grid.Row="1" Grid.ColumnSpan="2"
+                           Text="暂无已完成任务"
+                           FontSize="11"
+                           Foreground="#81C784"
+                           VerticalAlignment="Center"
+                           Margin="0,4,0,0"/>
+                <ScrollViewer Grid.Row="1" Grid.ColumnSpan="2"
+                              VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled"
+                              Margin="0,4,0,0">
+                    <ItemsControl x:Name="TodayTasksList">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="#C8E6C9" CornerRadius="6" Padding="6,1" Margin="0,0,6,4">
+                                    <TextBlock Text="{Binding}" FontSize="11" Foreground="#1B5E20"/>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
         <!-- 左侧面板 -->
         <Border x:Name="LeftPanel"
+                Grid.Row="1"
                 Grid.Column="0"
                 Background="#FFF3E0"
                 Margin="0,0,12,0"
@@ -85,69 +173,7 @@
                                TextTrimming="CharacterEllipsis"
                                Margin="0,0,0,8"/>
 
-                    <!-- 模式选择 -->
-                    <TextBlock Text="模式"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="#5D4037"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                        <RadioButton x:Name="StandardModeRadio"
-                                     Content="专注模式"
-                                     GroupName="ModeGroup"
-                                     IsChecked="True"
-                                     FontSize="12"
-                                     Foreground="#5D4037"
-                                     ToolTip="标准番茄学习法：专注 + 短休息，每完成指定数量进入长休息"
-                                     Checked="ModeRadio_Checked"/>
-                        <RadioButton x:Name="CustomModeRadio"
-                                     Content="自定义模式"
-                                     GroupName="ModeGroup"
-                                     FontSize="12"
-                                     Foreground="#5D4037"
-                                     Margin="12,0,0,0"
-                                     ToolTip="按任务自定义专注与休息时长"
-                                     Checked="ModeRadio_Checked"/>
-                    </StackPanel>
-                    <TextBlock x:Name="ModeHintText"
-                               Text="标准番茄学习法：专注 25 分钟 + 休息 5 分钟，每 4 个番茄长休息 15 分钟"
-                               FontSize="10"
-                               Foreground="#8D6E63"
-                               TextWrapping="Wrap"
-                               Margin="0,4,0,8"/>
-
-                    <!-- 自定义时长（自定义模式） -->
-                    <StackPanel x:Name="CustomSettingsPanel"
-                                Visibility="Collapsed"
-                                Margin="0,0,0,8">
-                        <TextBlock Text="自定义时长"
-                                   FontSize="13"
-                                   FontWeight="SemiBold"
-                                   Foreground="#5D4037"/>
-                        <Grid Margin="0,4,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="专注时间" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center"/>
-                            <TextBox x:Name="CustomFocusBox" Grid.Row="0" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" TextChanged="CustomBox_TextChanged"/>
-                            <TextBlock Grid.Row="0" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,0,0,0"/>
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="休息时间" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
-                            <TextBox x:Name="CustomBreakBox" Grid.Row="1" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="CustomBox_TextChanged"/>
-                            <TextBlock Grid.Row="1" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
-                        </Grid>
-                        <TextBlock Text="先添加/选择一个任务，再为这个任务设置要专注和休息的时间"
-                                   FontSize="10"
-                                   Foreground="#8D6E63"
-                                   TextWrapping="Wrap"
-                                   Margin="0,4,0,0"/>
-                    </StackPanel>
-
-                    <!-- 任务列表 -->
+                    <!-- 任务列表（先选择任务） -->
                     <TextBlock Text="任务列表"
                                FontSize="13"
                                FontWeight="SemiBold"
@@ -173,7 +199,7 @@
                                 Click="AddTaskBt_Click"/>
                     </Grid>
                     <ListBox x:Name="TaskListBox"
-                             Height="150"
+                             Height="130"
                              Margin="0,6,0,0"
                              SelectionMode="Single"
                              SelectionChanged="TaskListBox_SelectionChanged"
@@ -224,26 +250,133 @@
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <!-- 今日统计 -->
-                    <TextBlock Text="今日统计"
+                    <!-- 模式选择（针对当前选中的任务） -->
+                    <TextBlock Text="模式"
                                FontSize="13"
                                FontWeight="SemiBold"
                                Foreground="#5D4037"
-                               Margin="0,12,0,4"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="完成番茄" FontSize="12" Foreground="#6D4C41"/>
-                        <TextBlock x:Name="TodayPomodorosText" Grid.Row="0" Grid.Column="1" Text="0 个" FontSize="12" Foreground="#5D4037"/>
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="专注时长" FontSize="12" Foreground="#6D4C41" Margin="0,2,0,0"/>
-                        <TextBlock x:Name="TodayFocusText" Grid.Row="1" Grid.Column="1" Text="0 分钟" FontSize="12" Foreground="#5D4037" Margin="0,2,0,0"/>
-                    </Grid>
+                               Margin="0,10,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <RadioButton x:Name="StandardModeRadio"
+                                     Content="专注模式"
+                                     GroupName="ModeGroup"
+                                     IsEnabled="False"
+                                     FontSize="12"
+                                     Foreground="#5D4037"
+                                     ToolTip="标准番茄学习法：专注 + 短休息，每完成指定数量进入长休息"
+                                     Checked="ModeRadio_Checked"/>
+                        <RadioButton x:Name="CustomModeRadio"
+                                     Content="自定义模式"
+                                     GroupName="ModeGroup"
+                                     IsEnabled="False"
+                                     FontSize="12"
+                                     Foreground="#5D4037"
+                                     Margin="12,0,0,0"
+                                     ToolTip="按任务自定义专注与休息时长列表"
+                                     Checked="ModeRadio_Checked"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ModeHintText"
+                               Text="请先添加或选择一个任务，再为该任务选择模式"
+                               FontSize="10"
+                               Foreground="#8D6E63"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,8"/>
+
+                    <!-- 自定义时长列表（自定义模式） -->
+                    <StackPanel x:Name="CustomSettingsPanel"
+                                Visibility="Collapsed"
+                                Margin="0,0,0,8">
+                        <TextBlock Text="自定义时长列表"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="#5D4037"/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <ComboBox x:Name="StepTypeBox"
+                                      Grid.Column="0"
+                                      Width="58"
+                                      Height="26"
+                                      FontSize="12"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="专注"/>
+                                <ComboBoxItem Content="休息"/>
+                            </ComboBox>
+                            <TextBox x:Name="StepMinutesBox"
+                                     Grid.Column="1"
+                                     Width="42"
+                                     Height="26"
+                                     FontSize="12"
+                                     TextAlignment="Right"
+                                     VerticalContentAlignment="Center"
+                                     Margin="4,0,0,0"
+                                     Text="25"/>
+                            <TextBlock Grid.Column="2"
+                                       Text="分钟"
+                                       FontSize="11"
+                                       Foreground="#8D6E63"
+                                       VerticalAlignment="Center"
+                                       Margin="4,0,0,0"/>
+                            <Button x:Name="AddStepBt"
+                                    Grid.Column="3"
+                                    Content="添加"
+                                    Height="26"
+                                    Margin="6,0,0,0"
+                                    Padding="6,0"
+                                    FontSize="12"
+                                    HorizontalAlignment="Right"
+                                    Click="AddStepBt_Click"/>
+                        </Grid>
+                        <ListBox x:Name="StepListBox"
+                                 Height="110"
+                                 Margin="0,6,0,0"
+                                 Background="Transparent"
+                                 BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem">
+                                    <Setter Property="Padding" Value="4,2"/>
+                                    <Setter Property="MinHeight" Value="24"/>
+                                    <Setter Property="FontSize" Value="12"/>
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding DisplayText}"
+                                                   FontSize="12"
+                                                   Foreground="#4E342E"
+                                                   VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1"
+                                                Content="✕"
+                                                Tag="{Binding}"
+                                                Width="20" Height="20"
+                                                Padding="0"
+                                                FontSize="10"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Foreground="#A1887F"
+                                                ToolTip="删除该项"
+                                                Click="DeleteStep_Click"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="按列表顺序依次计时，可添加多项专注 / 休息时间"
+                                   FontSize="10"
+                                   Foreground="#8D6E63"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
 
                     <!-- 设置（专注模式） -->
                     <StackPanel x:Name="StandardSettingsPanel">
@@ -293,7 +426,7 @@
         </Border>
 
         <!-- 中间番茄钟主体 -->
-        <Grid Grid.Column="1">
+        <Grid Grid.Row="1" Grid.Column="1">
             <Viewbox Stretch="Uniform"
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center">
@@ -382,6 +515,7 @@
 
         <!-- 右侧：BGM 播放器面板 -->
         <Border x:Name="RightPanel"
+                Grid.Row="1"
                 Grid.Column="2"
                 Background="#E3F2FD"
                 Margin="12,0,0,0"
