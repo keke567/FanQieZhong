@@ -10,6 +10,9 @@ namespace FanQieZhong
         public int LongBreakMinutes { get; set; } = 15;
         public int LongBreakInterval { get; set; } = 4;
         public bool AutoStartNext { get; set; } = false;
+        public bool CustomMode { get; set; } = false;
+        public int CustomFocusMinutes { get; set; } = 25;
+        public int CustomBreakMinutes { get; set; } = 5;
     }
 
     public class TaskItem : INotifyPropertyChanged
@@ -19,6 +22,8 @@ namespace FanQieZhong
         private int _pomodoros;
 
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
+        public int FocusMinutes { get; set; } = 25;
+        public int BreakMinutes { get; set; } = 5;
 
         public string Title
         {

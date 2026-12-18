@@ -83,7 +83,69 @@
                                FontSize="12"
                                Foreground="#6D4C41"
                                TextTrimming="CharacterEllipsis"
-                               Margin="0,0,0,10"/>
+                               Margin="0,0,0,8"/>
+
+                    <!-- 模式选择 -->
+                    <TextBlock Text="模式"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#5D4037"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                        <RadioButton x:Name="StandardModeRadio"
+                                     Content="专注模式"
+                                     GroupName="ModeGroup"
+                                     IsChecked="True"
+                                     FontSize="12"
+                                     Foreground="#5D4037"
+                                     ToolTip="标准番茄学习法：专注 + 短休息，每完成指定数量进入长休息"
+                                     Checked="ModeRadio_Checked"/>
+                        <RadioButton x:Name="CustomModeRadio"
+                                     Content="自定义模式"
+                                     GroupName="ModeGroup"
+                                     FontSize="12"
+                                     Foreground="#5D4037"
+                                     Margin="12,0,0,0"
+                                     ToolTip="按任务自定义专注与休息时长"
+                                     Checked="ModeRadio_Checked"/>
+                    </StackPanel>
+                    <TextBlock x:Name="ModeHintText"
+                               Text="标准番茄学习法：专注 25 分钟 + 休息 5 分钟，每 4 个番茄长休息 15 分钟"
+                               FontSize="10"
+                               Foreground="#8D6E63"
+                               TextWrapping="Wrap"
+                               Margin="0,4,0,8"/>
+
+                    <!-- 自定义时长（自定义模式） -->
+                    <StackPanel x:Name="CustomSettingsPanel"
+                                Visibility="Collapsed"
+                                Margin="0,0,0,8">
+                        <TextBlock Text="自定义时长"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="#5D4037"/>
+                        <Grid Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="专注时间" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center"/>
+                            <TextBox x:Name="CustomFocusBox" Grid.Row="0" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" TextChanged="CustomBox_TextChanged"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="休息时间" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBox x:Name="CustomBreakBox" Grid.Row="1" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="CustomBox_TextChanged"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
+                        </Grid>
+                        <TextBlock Text="先添加/选择一个任务，再为这个任务设置要专注和休息的时间"
+                                   FontSize="10"
+                                   Foreground="#8D6E63"
+                                   TextWrapping="Wrap"
+                                   Margin="0,4,0,0"/>
+                    </StackPanel>
 
                     <!-- 任务列表 -->
                     <TextBlock Text="任务列表"
@@ -183,40 +245,42 @@
                         <TextBlock x:Name="TodayFocusText" Grid.Row="1" Grid.Column="1" Text="0 分钟" FontSize="12" Foreground="#5D4037" Margin="0,2,0,0"/>
                     </Grid>
 
-                    <!-- 设置 -->
-                    <TextBlock Text="设置"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="#5D4037"
-                               Margin="0,12,0,4"/>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="专注时长" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center"/>
-                        <TextBox x:Name="FocusMinutesBox" Grid.Row="0" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" TextChanged="SettingsBox_TextChanged"/>
-                        <TextBlock Grid.Row="0" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                    <!-- 设置（专注模式） -->
+                    <StackPanel x:Name="StandardSettingsPanel">
+                        <TextBlock Text="设置"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Foreground="#5D4037"
+                                   Margin="0,12,0,4"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="专注时长" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center"/>
+                            <TextBox x:Name="FocusMinutesBox" Grid.Row="0" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" TextChanged="SettingsBox_TextChanged"/>
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,0,0,0"/>
 
-                        <TextBlock Grid.Row="1" Grid.Column="0" Text="短休息" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
-                        <TextBox x:Name="ShortBreakMinutesBox" Grid.Row="1" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="短休息" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBox x:Name="ShortBreakMinutesBox" Grid.Row="1" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="长休息" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
-                        <TextBox x:Name="LongBreakMinutesBox" Grid.Row="2" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="长休息" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBox x:Name="LongBreakMinutesBox" Grid.Row="2" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" Text="分钟" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="长休息间隔" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
-                        <TextBox x:Name="LongBreakIntervalBox" Grid.Row="3" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
-                        <TextBlock Grid.Row="3" Grid.Column="2" Text="个番茄" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
-                    </Grid>
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="长休息间隔" FontSize="12" Foreground="#6D4C41" VerticalAlignment="Center" Margin="0,4,0,0"/>
+                            <TextBox x:Name="LongBreakIntervalBox" Grid.Row="3" Grid.Column="1" Width="46" Height="24" FontSize="12" TextAlignment="Right" Margin="0,4,0,0" TextChanged="SettingsBox_TextChanged"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" Text="个番茄" FontSize="11" Foreground="#8D6E63" VerticalAlignment="Center" Margin="4,4,0,0"/>
+                        </Grid>
+                    </StackPanel>
                     <CheckBox x:Name="AutoStartCheckBox"
                               Content="阶段结束后自动开始下一阶段"
                               FontSize="11"
