@@ -6,6 +6,7 @@ using System.Linq;
 using System.Media;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -699,6 +700,23 @@ namespace FanQieZhong
             var task = GetSelectedTask();
             StepListBox.ItemsSource = null;
             StepListBox.ItemsSource = task?.CustomSteps;
+        }
+
+        private void TaskDrawerToggle_Click(object sender, RoutedEventArgs e)
+        {
+            UpdateDrawer(TaskDrawerToggle, TaskDrawerContent, "任务列表");
+        }
+
+        private void ModeDrawerToggle_Click(object sender, RoutedEventArgs e)
+        {
+            UpdateDrawer(ModeDrawerToggle, ModeDrawerContent, "模式");
+        }
+
+        private static void UpdateDrawer(ToggleButton toggle, UIElement content, string title)
+        {
+            bool expanded = toggle.IsChecked == true;
+            content.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+            toggle.Content = (expanded ? "▾ " : "▸ ") + title;
         }
 
         private void AddTaskBt_Click(object sender, RoutedEventArgs e)

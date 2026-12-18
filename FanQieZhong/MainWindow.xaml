@@ -173,12 +173,21 @@
                                TextTrimming="CharacterEllipsis"
                                Margin="0,0,0,8"/>
 
-                    <!-- 任务列表（先选择任务） -->
-                    <TextBlock Text="任务列表"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="#5D4037"/>
-                    <Grid Margin="0,6,0,0">
+                    <!-- 任务列表（抽屉式，先选择任务） -->
+                    <ToggleButton x:Name="TaskDrawerToggle"
+                                  Content="▾ 任务列表"
+                                  IsChecked="True"
+                                  Click="TaskDrawerToggle_Click"
+                                  HorizontalContentAlignment="Left"
+                                  Background="Transparent"
+                                  BorderThickness="0"
+                                  Foreground="#5D4037"
+                                  FontSize="13"
+                                  FontWeight="SemiBold"
+                                  Padding="0"
+                                  Cursor="Hand"/>
+                    <StackPanel x:Name="TaskDrawerContent" Margin="0,4,0,0">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -249,14 +258,24 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    </StackPanel>
 
-                    <!-- 模式选择（针对当前选中的任务） -->
-                    <TextBlock Text="模式"
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="#5D4037"
-                               Margin="0,10,0,0"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <!-- 模式选择（抽屉式，针对当前选中的任务） -->
+                    <ToggleButton x:Name="ModeDrawerToggle"
+                                  Content="▾ 模式"
+                                  IsChecked="True"
+                                  Click="ModeDrawerToggle_Click"
+                                  HorizontalContentAlignment="Left"
+                                  Background="Transparent"
+                                  BorderThickness="0"
+                                  Foreground="#5D4037"
+                                  FontSize="13"
+                                  FontWeight="SemiBold"
+                                  Padding="0"
+                                  Margin="0,10,0,0"
+                                  Cursor="Hand"/>
+                    <StackPanel x:Name="ModeDrawerContent" Margin="0,4,0,0">
+                    <StackPanel Orientation="Horizontal">
                         <RadioButton x:Name="StandardModeRadio"
                                      Content="专注模式"
                                      GroupName="ModeGroup"
@@ -281,6 +300,7 @@
                                Foreground="#8D6E63"
                                TextWrapping="Wrap"
                                Margin="0,4,0,8"/>
+                    </StackPanel>
 
                     <!-- 自定义时长列表（自定义模式） -->
                     <StackPanel x:Name="CustomSettingsPanel"
