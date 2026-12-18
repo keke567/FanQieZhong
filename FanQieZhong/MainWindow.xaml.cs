@@ -1,3 +1,4 @@
+using MaterialDesignThemes.Wpf;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -5,7 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Media;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -68,17 +71,13 @@ namespace FanQieZhong
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
         {
-            // 初始状态：面板显示
-            LeftPanel.RenderTransform.SetValue(TranslateTransform.XProperty, 0.0);
-            RightPanel.RenderTransform.SetValue(TranslateTransform.XProperty, 0.0);
-            TopPanel.RenderTransform.SetValue(TranslateTransform.YProperty, 0.0);
-            // ===== BGM 初始化 =====
+            // 初始化播放控件
             MediaPlayer.Volume = VolumeSlider.Value;
             RefreshPlayList();
             UpdatePlayButton();
-            // ======================
             LoadData();
             Closing += MainWindow_Closing;
+            Activated += (_, _) => UpdateTodayStats();
         }
 
         private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -424,14 +423,18 @@ namespace FanQieZhong
 
         private void UpdateTodayStats()
         {
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            var date = DateTime.Today;
+            string today = date.ToString("yyyy-MM-dd");
             var day = _stats.Days.FirstOrDefault(d => d.Date == today);
-            TodayTotalText.Text = $"专注 {day?.FocusMinutes ?? 0} 分钟";
+            DateText.Text = date.ToString("M月d日  dddd", System.Globalization.CultureInfo.GetCultureInfo("zh-CN"));
+            TodayTotalText.Text = (day?.FocusMinutes ?? 0).ToString();
+            TodayCountText.Text = (day?.Pomodoros ?? 0).ToString();
 
             var completed = _tasks
                 .Where(t => t.IsDone && t.CompletedDate == today)
                 .Select(t => t.Title)
                 .ToList();
+            TodayDoneText.Text = completed.Count.ToString();
             TodayTasksList.ItemsSource = completed;
             TodayTasksEmptyText.Visibility = completed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -439,49 +442,41 @@ namespace FanQieZhong
         private void UpdatePhaseUi()
         {
             int total = Math.Max(1, GetPhaseSeconds(_phase));
-            DeterminateCircularProgress.Maximum = total;
             LineProgress.Maximum = total;
+            bool focus = _phase == PomodoroPhase.Focus;
+            string colorKey = _phase switch
+            {
+                PomodoroPhase.ShortBreak => "ShortBreakBrush",
+                PomodoroPhase.LongBreak => "LongBreakBrush",
+                _ => "FocusBrush"
+            };
+            TextElement.SetForeground(Clock, (Brush)FindResource(colorKey));
+            FocusSymbol.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
+            BreakSymbol.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
+            BreakSymbol.Kind = _phase == PomodoroPhase.LongBreak ? PackIconKind.WeatherNight : PackIconKind.CoffeeOutline;
 
             if (IsCustomMode)
             {
-                var task = GetSelectedTask();
                 var steps = GetCurrentSteps();
                 if (steps == null || steps.Count == 0)
                 {
                     PhaseText.Text = "自定义";
-                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                    RoundText.Text = "请先添加专注 / 休息时间";
+                    RoundText.Text = "请先添加计时阶段";
                     return;
                 }
 
                 EnsureCustomStepIndex();
-                var step = steps[_customStepIndex];
-                PhaseText.Text = step.IsFocus ? "专注" : "休息";
-                PhaseText.Foreground = step.IsFocus
-                    ? new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50))
-                    : new SolidColorBrush(Color.FromRgb(0x19, 0x76, 0xD2));
-                RoundText.Text = $"{task?.Title} · 第 {_customStepIndex + 1}/{steps.Count} 项";
+                PhaseText.Text = focus ? "专注" : "休息";
+                RoundText.Text = $"第 {_customStepIndex + 1} / {steps.Count} 项";
                 return;
             }
 
-            switch (_phase)
+            (PhaseText.Text, RoundText.Text) = _phase switch
             {
-                case PomodoroPhase.Focus:
-                    PhaseText.Text = "专注";
-                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
-                    RoundText.Text = $"第 {_cycleCount + 1} 个番茄";
-                    break;
-                case PomodoroPhase.ShortBreak:
-                    PhaseText.Text = "短休息";
-                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x19, 0x76, 0xD2));
-                    RoundText.Text = $"本轮已完成 {_cycleCount} 个番茄";
-                    break;
-                case PomodoroPhase.LongBreak:
-                    PhaseText.Text = "长休息";
-                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x7B, 0x1F, 0xA2));
-                    RoundText.Text = "本轮完成，好好放松一下";
-                    break;
-            }
+                PomodoroPhase.ShortBreak => ("短休息", $"本轮已完成 {_cycleCount} 个番茄"),
+                PomodoroPhase.LongBreak => ("长休息", "本轮完成，好好放松一下"),
+                _ => ("专注", $"第 {_cycleCount + 1} 个番茄")
+            };
         }
 
         private void UpdateTimeText()
@@ -495,24 +490,16 @@ namespace FanQieZhong
         {
             int total = Math.Max(1, GetPhaseSeconds(_phase));
             double elapsed = Math.Clamp(total - _remainingSeconds, 0, total);
-            DeterminateCircularProgress.Value = elapsed;
+            Dial.Remaining = _remainingSeconds / (double)total;
             LineProgress.Value = elapsed;
         }
 
         private void UpdateStartButton()
         {
-            if (_isRunning)
-            {
-                StartBt.Content = "暂停";
-            }
-            else if (_phaseStarted)
-            {
-                StartBt.Content = "继续";
-            }
-            else
-            {
-                StartBt.Content = _phase == PomodoroPhase.Focus ? "开始专注" : "开始休息";
-            }
+            StartIcon.Kind = _isRunning ? PackIconKind.Pause : PackIconKind.Play;
+            StartText.Text = _isRunning ? "暂停" : _phaseStarted ? "继续" :
+                _phase == PomodoroPhase.Focus ? "开始专注" : "开始休息";
+            AutomationProperties.SetName(StartBt, StartText.Text);
         }
 
         private void StartBt_Click(object sender, RoutedEventArgs e)
@@ -529,24 +516,46 @@ namespace FanQieZhong
 
         private void HidePanels()
         {
-            var leftOut = FindResource("LeftPanelOut") as Storyboard;
-            var rightOut = FindResource("RightPanelOut") as Storyboard;
-            var topOut = FindResource("TopPanelOut") as Storyboard;
-
-            leftOut?.Begin();
-            rightOut?.Begin();
-            topOut?.Begin();
+            StatsButton.IsChecked = false;
+            StartBt.Focus();
+            SetPanelsVisible(false);
         }
 
-        private void ShowPanels()
-        {
-            var leftIn = FindResource("LeftPanelIn") as Storyboard;
-            var rightIn = FindResource("RightPanelIn") as Storyboard;
-            var topIn = FindResource("TopPanelIn") as Storyboard;
+        private void ShowPanels() => SetPanelsVisible(true);
 
-            leftIn?.Begin();
-            rightIn?.Begin();
-            topIn?.Begin();
+        private void SetPanelsVisible(bool visible)
+        {
+            AnimatePanel(LeftPanel, TranslateTransform.XProperty, -42, visible);
+            AnimatePanel(RightPanel, TranslateTransform.XProperty, 42, visible);
+            AnimatePanel(TopPanel, TranslateTransform.YProperty, -30, visible);
+        }
+
+        private static void AnimatePanel(FrameworkElement panel, DependencyProperty axis, double offset, bool visible)
+        {
+            panel.IsHitTestVisible = visible;
+            if (visible) panel.Visibility = Visibility.Visible;
+
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                panel.BeginAnimation(OpacityProperty, null);
+                panel.RenderTransform.BeginAnimation(axis, null);
+                panel.Visibility = visible ? Visibility.Visible : Visibility.Hidden;
+                return;
+            }
+
+            var duration = TimeSpan.FromMilliseconds(260);
+            var easing = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+            var fade = new DoubleAnimation(visible ? 1 : 0, duration) { EasingFunction = easing };
+            if (!visible)
+            {
+                fade.Completed += (_, _) =>
+                {
+                    if (!panel.IsHitTestVisible) panel.Visibility = Visibility.Hidden;
+                };
+            }
+
+            panel.BeginAnimation(OpacityProperty, fade);
+            panel.RenderTransform.BeginAnimation(axis, new DoubleAnimation(visible ? 0 : offset, duration) { EasingFunction = easing });
         }
 
         #endregion
@@ -601,14 +610,21 @@ namespace FanQieZhong
             AppStorage.Save("settings.json", _settings);
         }
 
-        private void ModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void ModeSelector_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoadingUi) return;
 
             var task = GetSelectedTask();
             if (task == null) return;
 
-            bool custom = ModeComboBox.SelectedIndex == 1;
+            // Ctrl 单击已选中的 ListBoxItem 时也要保留当前模式。
+            if (ModeSelector.SelectedIndex < 0)
+            {
+                ModeSelector.SelectedIndex = task.CustomMode ? 1 : 0;
+                return;
+            }
+
+            bool custom = ModeSelector.SelectedIndex == 1;
             if (task.CustomMode == custom) return;
 
             task.CustomMode = custom;
@@ -633,15 +649,15 @@ namespace FanQieZhong
 
             if (task == null)
             {
-                ModeHintText.Text = "请先添加或选择一个任务，再为该任务选择模式";
+                ModeHintText.Text = "选中任务后可切换计时模式";
             }
             else if (custom)
             {
-                ModeHintText.Text = "自定义模式：在下方添加专注 / 休息时间，按列表顺序依次计时";
+                ModeHintText.Text = "按添加顺序依次专注或休息";
             }
             else
             {
-                ModeHintText.Text = $"专注模式：标准番茄学习法，专注 {_settings.FocusMinutes} 分钟 + 短休息 {_settings.ShortBreakMinutes} 分钟，每 {_settings.LongBreakInterval} 个番茄长休息 {_settings.LongBreakMinutes} 分钟";
+                ModeHintText.Text = $"每完成 {_settings.LongBreakInterval} 个番茄，长休息一次";
             }
         }
 
@@ -668,7 +684,7 @@ namespace FanQieZhong
         private void UpdateCurrentTaskText()
         {
             var task = GetSelectedTask();
-            CurrentTaskText.Text = task == null ? "当前任务：未选择" : $"当前任务：{task.Title}";
+            CurrentTaskText.Text = task?.Title ?? string.Empty;
         }
 
         private void UpdateSelectedTaskUi()
@@ -676,12 +692,12 @@ namespace FanQieZhong
             var task = GetSelectedTask();
             bool hasTask = task != null;
 
-            ModeComboBox.IsEnabled = hasTask;
+            ModeSelector.IsEnabled = hasTask;
             TaskDoneCheckBox.IsEnabled = hasTask;
             DeleteTaskBt.IsEnabled = hasTask;
 
             _isLoadingUi = true;
-            ModeComboBox.SelectedIndex = hasTask && task!.CustomMode ? 1 : 0;
+            ModeSelector.SelectedIndex = hasTask && task!.CustomMode ? 1 : 0;
             TaskDoneCheckBox.IsChecked = hasTask && task!.IsDone;
             _isLoadingUi = false;
 
@@ -894,6 +910,7 @@ namespace FanQieZhong
         {
             BgmListBox.ItemsSource = null;
             BgmListBox.ItemsSource = _songList;
+            EmptyPlaylist.Visibility = _songList.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             SongCountText.Text = $"{_songList.Count} 首";
         }
 
@@ -954,16 +971,10 @@ namespace FanQieZhong
         private void LoopBt_Click(object sender, RoutedEventArgs e)
         {
             _loopMode = (_loopMode + 1) % 2;
-            if (_loopMode == 0)
-            {
-                LoopBt.Content = "🔁";
-                LoopBt.ToolTip = "列表循环";
-            }
-            else
-            {
-                LoopBt.Content = "🔂";
-                LoopBt.ToolTip = "单曲循环";
-            }
+            LoopIcon.Kind = _loopMode == 0 ? PackIconKind.Repeat : PackIconKind.RepeatOnce;
+            string mode = _loopMode == 0 ? "列表循环" : "单曲循环";
+            LoopBt.ToolTip = mode;
+            AutomationProperties.SetName(LoopBt, mode);
         }
 
         /// <summary>列表选择 → 播放</summary>
@@ -1095,7 +1106,10 @@ namespace FanQieZhong
         /// <summary>更新播放按钮图标</summary>
         private void UpdatePlayButton()
         {
-            PlayBt.Content = _isPlaying ? "⏸" : "▶";
+            PlayIcon.Kind = _isPlaying ? PackIconKind.Pause : PackIconKind.Play;
+            string action = _isPlaying ? "暂停音乐" : "播放音乐";
+            PlayBt.ToolTip = action;
+            AutomationProperties.SetName(PlayBt, action);
         }
 
         /// <summary>时间格式化</summary>

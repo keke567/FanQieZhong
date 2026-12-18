@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DrawingImage x:Key="Tomato">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#F05B45" Geometry="M24,11 C11,5 1,15 2,28 C3,39 12,46 24,45 C36,46 46,39 46,26 C46,14 36,6 24,11 Z"/>
+                <GeometryDrawing Brush="#DC4532" Geometry="M5,36 C17,47 42,39 44,18 C51,34 39,48 24,45 C15,46 8,42 5,36 Z"/>
+                <GeometryDrawing Brush="#457F57" Geometry="M23,10 Q21,6 22,2 L26,1 L26,9 Q33,3 39,6 Q34,10 30,11 Q36,13 37,18 Q29,17 25,14 L21,20 L20,14 Q13,17 10,15 Q13,11 18,11 Q13,8 12,5 Q19,5 23,10 Z"/>
+                <GeometryDrawing Brush="#FFE0C9" Geometry="M8,24 C9,19 14,18 14,21 C14,23 12,23 11,26 C10,29 7,28 8,24 Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 唱片封套与黑胶唱片 -->
+    <DataTemplate x:Key="RecordSleeve">
+        <Viewbox Stretch="Uniform">
+            <Canvas Width="202" Height="144">
+                <Ellipse Canvas.Left="66" Canvas.Top="5" Width="134" Height="134">
+                    <Ellipse.Fill>
+                        <LinearGradientBrush StartPoint="0,0.1" EndPoint="0.8,1">
+                            <GradientStop Color="#262628" Offset="0"/>
+                            <GradientStop Color="#494746" Offset=".27"/>
+                            <GradientStop Color="#222123" Offset=".5"/>
+                            <GradientStop Color="#414040" Offset=".72"/>
+                            <GradientStop Color="#1A191B" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Path Stroke="#32C8C4BB" StrokeThickness=".8">
+                    <Path.Data>
+                        <GeometryGroup>
+                            <EllipseGeometry Center="133,72" RadiusX="63" RadiusY="63"/>
+                            <EllipseGeometry Center="133,72" RadiusX="59" RadiusY="59"/>
+                            <EllipseGeometry Center="133,72" RadiusX="55" RadiusY="55"/>
+                            <EllipseGeometry Center="133,72" RadiusX="51" RadiusY="51"/>
+                            <EllipseGeometry Center="133,72" RadiusX="47" RadiusY="47"/>
+                            <EllipseGeometry Center="133,72" RadiusX="43" RadiusY="43"/>
+                            <EllipseGeometry Center="133,72" RadiusX="39" RadiusY="39"/>
+                            <EllipseGeometry Center="133,72" RadiusX="35" RadiusY="35"/>
+                        </GeometryGroup>
+                    </Path.Data>
+                </Path>
+                <Ellipse Canvas.Left="105" Canvas.Top="44" Width="56" Height="56" Fill="#E76B47"/>
+                <Ellipse Canvas.Left="110" Canvas.Top="49" Width="46" Height="46" Stroke="#FCC393"/>
+                <Canvas Width="144" Height="144">
+                    <Canvas.Clip>
+                        <RectangleGeometry Rect="0,0,144,144" RadiusX="10" RadiusY="10"/>
+                    </Canvas.Clip>
+                    <Rectangle Width="144" Height="144">
+                        <Rectangle.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Color="#FFA179" Offset="0"/>
+                                <GradientStop Color="#FFE4B2" Offset=".61"/>
+                                <GradientStop Color="#FFC082" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Ellipse Canvas.Left="71" Canvas.Top="25" Width="40" Height="40" Fill="#FFF5D4"/>
+                    <Path Fill="#6BFFF1CF" Data="M-1,31 H58 Q54,29 41,29 Q33,22 18,27 L0,26 Z M105,47 H146 V42 Q130,39 123,45 Z"/>
+                    <Path Stroke="#813E34" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M31,40 Q35,40 37,44 Q39,39 44,39 M48,34 Q51,34 53,37 Q55,33 58,33 M47,50 Q50,50 51,52 Q53,49 56,49"/>
+                    <Path Fill="#F79C6C" Data="M0,63 L24,53 58,69 72,62 83,67 108,55 121,59 144,47 V88 H0Z"/>
+                    <Path Fill="#D9694D" Data="M0,55 Q16,61 32,69 L73,80 94,72 110,70 144,59 V89 H0Z"/>
+                    <Path Fill="#FFCA89" Data="M0,83 H144 V144 H0 Z"/>
+                    <Path Fill="#FFEBC0" Data="M65,84 H113 L80,88 H104 L69,91 H94 L82,94 H64 L86,90 H74 L90,86 Z M54,97 H87 L60,100 Z"/>
+                    <Path Fill="#964737" Data="M0,66 L22,73 40,74 72,84 36,85 0,94 Z M144,68 L100,84 117,86 144,85Z"/>
+                    <Path Fill="#4E4540" Data="M144,81 L107,95 91,98 122,100 144,107 Z M0,85 Q39,90 76,108 L0,116 Z"/>
+                    <Path Fill="#293F3D" Data="M144,93 C113,112 88,103 52,125 L0,134 V144 H144 Z"/>
+                    <Path Fill="#223331" Data="M0,98 Q31,106 56,123 L117,145 H0 Z"/>
+                    <Path Fill="#223331" Data="M18,61 L12,80 15,79 8,93 13,91 4,107 H31 L23,91 28,94 21,78 24,80 Z M37,85 L31,101 34,100 27,116 H47 L40,101 43,102 Z"/>
+                    <Path Fill="#293F3D" Data="M124,72 L117,90 120,89 112,106 H136 L128,89 131,91 Z M105,90 L96,111 H114 Z"/>
+                </Canvas>
+            </Canvas>
+        </Viewbox>
+    </DataTemplate>
+</ResourceDictionary>
