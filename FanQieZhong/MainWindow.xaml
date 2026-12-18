@@ -173,21 +173,49 @@
                                TextTrimming="CharacterEllipsis"
                                Margin="0,0,0,8"/>
 
-                    <!-- 任务列表（抽屉式，先选择任务） -->
-                    <ToggleButton x:Name="TaskDrawerToggle"
-                                  Content="▾ 任务列表"
-                                  IsChecked="True"
-                                  Click="TaskDrawerToggle_Click"
-                                  HorizontalContentAlignment="Left"
-                                  Background="Transparent"
-                                  BorderThickness="0"
-                                  Foreground="#5D4037"
-                                  FontSize="13"
-                                  FontWeight="SemiBold"
-                                  Padding="0"
-                                  Cursor="Hand"/>
-                    <StackPanel x:Name="TaskDrawerContent" Margin="0,4,0,0">
-                    <Grid>
+                    <!-- 任务选择（下拉列表） -->
+                    <TextBlock Text="任务"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#5D4037"/>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="TaskComboBox"
+                                  Grid.Column="0"
+                                  Height="28"
+                                  FontSize="12"
+                                  VerticalContentAlignment="Center"
+                                  DisplayMemberPath="DisplayTitle"
+                                  ToolTip="选择要专注的任务"
+                                  SelectionChanged="TaskComboBox_SelectionChanged"/>
+                        <CheckBox x:Name="TaskDoneCheckBox"
+                                  Grid.Column="1"
+                                  Content="完成"
+                                  FontSize="11"
+                                  Foreground="#6D4C41"
+                                  IsEnabled="False"
+                                  VerticalAlignment="Center"
+                                  Margin="6,0,0,0"
+                                  Checked="TaskDoneCheckBox_Changed"
+                                  Unchecked="TaskDoneCheckBox_Changed"/>
+                        <Button x:Name="DeleteTaskBt"
+                                Grid.Column="2"
+                                Content="✕"
+                                Width="24" Height="24"
+                                Padding="0"
+                                FontSize="11"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Foreground="#A1887F"
+                                IsEnabled="False"
+                                ToolTip="删除当前任务"
+                                Click="DeleteTaskBt_Click"/>
+                    </Grid>
+                    <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -207,100 +235,31 @@
                                 FontSize="12"
                                 Click="AddTaskBt_Click"/>
                     </Grid>
-                    <ListBox x:Name="TaskListBox"
-                             Height="130"
-                             Margin="0,6,0,0"
-                             SelectionMode="Single"
-                             SelectionChanged="TaskListBox_SelectionChanged"
-                             Background="Transparent"
-                             BorderThickness="0"
-                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="4,2"/>
-                                <Setter Property="MinHeight" Value="26"/>
-                                <Setter Property="FontSize" Value="12"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <CheckBox Grid.Column="0"
-                                              IsChecked="{Binding IsDone, Mode=TwoWay}"
-                                              Checked="TaskIsDone_Changed"
-                                              Unchecked="TaskIsDone_Changed"
-                                              VerticalAlignment="Center"
-                                              Margin="0,0,4,0"/>
-                                    <TextBlock Grid.Column="1"
-                                               Text="{Binding DisplayTitle}"
-                                               FontSize="12"
-                                               Foreground="#4E342E"
-                                               TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center"
-                                               ToolTip="{Binding Title}"/>
-                                    <Button Grid.Column="2"
-                                            Content="✕"
-                                            Tag="{Binding}"
-                                            Width="20" Height="20"
-                                            Padding="0"
-                                            FontSize="10"
-                                            Background="Transparent"
-                                            BorderThickness="0"
-                                            Foreground="#A1887F"
-                                            ToolTip="删除任务"
-                                            Click="DeleteTask_Click"/>
-                                </Grid>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                    </StackPanel>
 
-                    <!-- 模式选择（抽屉式，针对当前选中的任务） -->
-                    <ToggleButton x:Name="ModeDrawerToggle"
-                                  Content="▾ 模式"
-                                  IsChecked="True"
-                                  Click="ModeDrawerToggle_Click"
-                                  HorizontalContentAlignment="Left"
-                                  Background="Transparent"
-                                  BorderThickness="0"
-                                  Foreground="#5D4037"
-                                  FontSize="13"
-                                  FontWeight="SemiBold"
-                                  Padding="0"
-                                  Margin="0,10,0,0"
-                                  Cursor="Hand"/>
-                    <StackPanel x:Name="ModeDrawerContent" Margin="0,4,0,0">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton x:Name="StandardModeRadio"
-                                     Content="专注模式"
-                                     GroupName="ModeGroup"
-                                     IsEnabled="False"
-                                     FontSize="12"
-                                     Foreground="#5D4037"
-                                     ToolTip="标准番茄学习法：专注 + 短休息，每完成指定数量进入长休息"
-                                     Checked="ModeRadio_Checked"/>
-                        <RadioButton x:Name="CustomModeRadio"
-                                     Content="自定义模式"
-                                     GroupName="ModeGroup"
-                                     IsEnabled="False"
-                                     FontSize="12"
-                                     Foreground="#5D4037"
-                                     Margin="12,0,0,0"
-                                     ToolTip="按任务自定义专注与休息时长列表"
-                                     Checked="ModeRadio_Checked"/>
-                    </StackPanel>
+                    <!-- 模式选择（下拉列表，针对当前选中的任务） -->
+                    <TextBlock Text="模式"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="#5D4037"
+                               Margin="0,10,0,0"/>
+                    <ComboBox x:Name="ModeComboBox"
+                              Height="28"
+                              FontSize="12"
+                              VerticalContentAlignment="Center"
+                              IsEnabled="False"
+                              SelectedIndex="0"
+                              Margin="0,4,0,0"
+                              ToolTip="为当前任务选择模式"
+                              SelectionChanged="ModeComboBox_SelectionChanged">
+                        <ComboBoxItem Content="专注模式"/>
+                        <ComboBoxItem Content="自定义模式"/>
+                    </ComboBox>
                     <TextBlock x:Name="ModeHintText"
                                Text="请先添加或选择一个任务，再为该任务选择模式"
                                FontSize="10"
                                Foreground="#8D6E63"
                                TextWrapping="Wrap"
                                Margin="0,4,0,8"/>
-                    </StackPanel>
 
                     <!-- 自定义时长列表（自定义模式） -->
                     <StackPanel x:Name="CustomSettingsPanel"

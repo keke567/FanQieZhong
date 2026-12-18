@@ -6,7 +6,6 @@ using System.Linq;
 using System.Media;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -602,14 +601,14 @@ namespace FanQieZhong
             AppStorage.Save("settings.json", _settings);
         }
 
-        private void ModeRadio_Checked(object sender, RoutedEventArgs e)
+        private void ModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (_isLoadingUi) return;
 
             var task = GetSelectedTask();
             if (task == null) return;
 
-            bool custom = CustomModeRadio.IsChecked == true;
+            bool custom = ModeComboBox.SelectedIndex == 1;
             if (task.CustomMode == custom) return;
 
             task.CustomMode = custom;
@@ -652,22 +651,16 @@ namespace FanQieZhong
 
         private void RefreshTaskList()
         {
-            TaskListBox.ItemsSource = null;
-            TaskListBox.ItemsSource = _tasks;
+            string? keepId = _currentTaskId;
 
-            if (_currentTaskId != null)
-            {
-                var current = _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
-                if (current != null)
-                {
-                    TaskListBox.SelectedItem = current;
-                }
-                else
-                {
-                    _currentTaskId = null;
-                }
-            }
+            _isLoadingUi = true;
+            TaskComboBox.ItemsSource = null;
+            TaskComboBox.ItemsSource = _tasks;
+            var current = keepId == null ? null : _tasks.FirstOrDefault(t => t.Id == keepId);
+            TaskComboBox.SelectedItem = current;
+            _isLoadingUi = false;
 
+            _currentTaskId = current?.Id;
             UpdateCurrentTaskText();
             UpdateSelectedTaskUi();
         }
@@ -683,12 +676,13 @@ namespace FanQieZhong
             var task = GetSelectedTask();
             bool hasTask = task != null;
 
-            StandardModeRadio.IsEnabled = hasTask;
-            CustomModeRadio.IsEnabled = hasTask;
+            ModeComboBox.IsEnabled = hasTask;
+            TaskDoneCheckBox.IsEnabled = hasTask;
+            DeleteTaskBt.IsEnabled = hasTask;
 
             _isLoadingUi = true;
-            StandardModeRadio.IsChecked = hasTask && task!.CustomMode == false;
-            CustomModeRadio.IsChecked = hasTask && task!.CustomMode;
+            ModeComboBox.SelectedIndex = hasTask && task!.CustomMode ? 1 : 0;
+            TaskDoneCheckBox.IsChecked = hasTask && task!.IsDone;
             _isLoadingUi = false;
 
             ApplyModeUi();
@@ -702,23 +696,6 @@ namespace FanQieZhong
             StepListBox.ItemsSource = task?.CustomSteps;
         }
 
-        private void TaskDrawerToggle_Click(object sender, RoutedEventArgs e)
-        {
-            UpdateDrawer(TaskDrawerToggle, TaskDrawerContent, "任务列表");
-        }
-
-        private void ModeDrawerToggle_Click(object sender, RoutedEventArgs e)
-        {
-            UpdateDrawer(ModeDrawerToggle, ModeDrawerContent, "模式");
-        }
-
-        private static void UpdateDrawer(ToggleButton toggle, UIElement content, string title)
-        {
-            bool expanded = toggle.IsChecked == true;
-            content.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-            toggle.Content = (expanded ? "▾ " : "▸ ") + title;
-        }
-
         private void AddTaskBt_Click(object sender, RoutedEventArgs e)
         {
             string title = NewTaskInput.Text.Trim();
@@ -729,7 +706,6 @@ namespace FanQieZhong
             NewTaskInput.Clear();
             _currentTaskId = task.Id;
             RefreshTaskList();
-            TaskListBox.SelectedItem = task;
             AppStorage.Save("tasks.json", _tasks);
 
             if (!_phaseStarted && !_isRunning)
@@ -750,11 +726,17 @@ namespace FanQieZhong
             }
         }
 
-        private void TaskListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void TaskComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (TaskListBox.SelectedItem is TaskItem task)
+            if (_isLoadingUi) return;
+
+            if (TaskComboBox.SelectedItem is TaskItem task)
             {
                 _currentTaskId = task.Id;
+            }
+            else
+            {
+                _currentTaskId = null;
             }
 
             UpdateCurrentTaskText();
@@ -774,38 +756,43 @@ namespace FanQieZhong
             }
         }
 
-        private void TaskIsDone_Changed(object sender, RoutedEventArgs e)
+        private void TaskDoneCheckBox_Changed(object sender, RoutedEventArgs e)
         {
-            if (sender is CheckBox checkBox && checkBox.DataContext is TaskItem task)
-            {
-                task.IsDone = checkBox.IsChecked == true;
-                task.CompletedDate = task.IsDone ? DateTime.Now.ToString("yyyy-MM-dd") : null;
-                AppStorage.Save("tasks.json", _tasks);
-                UpdateTodayStats();
-            }
+            if (_isLoadingUi) return;
+
+            var task = GetSelectedTask();
+            if (task == null) return;
+
+            task.IsDone = TaskDoneCheckBox.IsChecked == true;
+            task.CompletedDate = task.IsDone ? DateTime.Now.ToString("yyyy-MM-dd") : null;
+
+            // 刷新下拉列表中的显示（含完成标记）
+            RefreshTaskList();
+            AppStorage.Save("tasks.json", _tasks);
+            UpdateTodayStats();
         }
 
-        private void DeleteTask_Click(object sender, RoutedEventArgs e)
+        private void DeleteTaskBt_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button button && button.Tag is TaskItem task)
-            {
-                _tasks.Remove(task);
-                if (_currentTaskId == task.Id) _currentTaskId = null;
-                RefreshTaskList();
-                AppStorage.Save("tasks.json", _tasks);
-                UpdateTodayStats();
+            var task = GetSelectedTask();
+            if (task == null) return;
 
-                if (!_phaseStarted && !_isRunning)
-                {
-                    _phase = PomodoroPhase.Focus;
-                    _cycleCount = 0;
-                    _customStepIndex = 0;
-                    ResetTimer();
-                }
-                else
-                {
-                    UpdatePhaseUi();
-                }
+            _tasks.Remove(task);
+            _currentTaskId = null;
+            RefreshTaskList();
+            AppStorage.Save("tasks.json", _tasks);
+            UpdateTodayStats();
+
+            if (!_phaseStarted && !_isRunning)
+            {
+                _phase = PomodoroPhase.Focus;
+                _cycleCount = 0;
+                _customStepIndex = 0;
+                ResetTimer();
+            }
+            else
+            {
+                UpdatePhaseUi();
             }
         }
 
