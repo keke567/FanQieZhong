@@ -76,14 +76,22 @@ namespace FanQieZhong
             RefreshPlayList();
             UpdatePlayButton();
             LoadData();
+            AdjustHeader();
+            SizeChanged += (_, _) => AdjustHeader();
             Closing += MainWindow_Closing;
             Activated += (_, _) => UpdateTodayStats();
+        }
+
+        private void AdjustHeader()
+        {
+            DateText.Visibility = ActualWidth >= 1010 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
         {
             _timer.Stop();
             _bgmTimer.Stop();
+            StopCompanion();
             SaveData();
         }
 
@@ -196,6 +204,7 @@ namespace FanQieZhong
 
         private void ResetTimer()
         {
+            StopCompanion();
             _timer.Stop();
             _phaseStopwatch.Reset();
             _isRunning = false;
@@ -242,6 +251,8 @@ namespace FanQieZhong
                 if (_remainingSeconds <= 0) return;
             }
 
+            if (IsCodeMode && _phase == PomodoroPhase.Focus && !StartCompanion()) return;
+
             _remainingAtStartSeconds = _remainingSeconds;
             _phaseStopwatch.Restart();
             _timer.Start();
@@ -257,6 +268,7 @@ namespace FanQieZhong
             _phaseStopwatch.Stop();
             _timer.Stop();
             _isRunning = false;
+            StopCompanion();
             UpdateTimeText();
             UpdateProgress();
             UpdateStartButton();
@@ -291,6 +303,7 @@ namespace FanQieZhong
             _timer.Stop();
             _phaseStopwatch.Stop();
             _isRunning = false;
+            StopCompanion();
 
             if (IsCustomMode)
             {
@@ -403,14 +416,7 @@ namespace FanQieZhong
 
         private void RecordFocusComplete(int focusMinutes)
         {
-            string today = DateTime.Now.ToString("yyyy-MM-dd");
-            var day = _stats.Days.FirstOrDefault(d => d.Date == today);
-            if (day == null)
-            {
-                day = new DailyStat { Date = today };
-                _stats.Days.Add(day);
-            }
-
+            var day = GetOrCreateDay(DateTime.Today);
             day.Pomodoros++;
             day.FocusMinutes += focusMinutes;
 
@@ -429,6 +435,8 @@ namespace FanQieZhong
             DateText.Text = date.ToString("M月d日  dddd", System.Globalization.CultureInfo.GetCultureInfo("zh-CN"));
             TodayTotalText.Text = (day?.FocusMinutes ?? 0).ToString();
             TodayCountText.Text = (day?.Pomodoros ?? 0).ToString();
+            TodayKeysText.Text = (day?.Keystrokes ?? 0).ToString("N0");
+            AllKeysText.Text = $"代码模式累计敲击  {_stats.Days.Sum(d => d.Keystrokes):N0} 次";
 
             var completed = _tasks
                 .Where(t => t.IsDone && t.CompletedDate == today)
@@ -448,10 +456,11 @@ namespace FanQieZhong
             {
                 PomodoroPhase.ShortBreak => "ShortBreakBrush",
                 PomodoroPhase.LongBreak => "LongBreakBrush",
-                _ => "FocusBrush"
+                _ => IsCodeMode ? "CodeBrush" : "FocusBrush"
             };
             TextElement.SetForeground(Clock, (Brush)FindResource(colorKey));
-            FocusSymbol.Visibility = focus ? Visibility.Visible : Visibility.Collapsed;
+            CodeSymbol.Visibility = focus && IsCodeMode ? Visibility.Visible : Visibility.Collapsed;
+            FocusSymbol.Visibility = focus && !IsCodeMode ? Visibility.Visible : Visibility.Collapsed;
             BreakSymbol.Visibility = focus ? Visibility.Collapsed : Visibility.Visible;
             BreakSymbol.Kind = _phase == PomodoroPhase.LongBreak ? PackIconKind.WeatherNight : PackIconKind.CoffeeOutline;
 
@@ -475,7 +484,7 @@ namespace FanQieZhong
             {
                 PomodoroPhase.ShortBreak => ("短休息", $"本轮已完成 {_cycleCount} 个番茄"),
                 PomodoroPhase.LongBreak => ("长休息", "本轮完成，好好放松一下"),
-                _ => ("专注", $"第 {_cycleCount + 1} 个番茄")
+                _ => (IsCodeMode ? "代码专注" : "专注", $"第 {_cycleCount + 1} 个番茄")
             };
         }
 
@@ -484,6 +493,7 @@ namespace FanQieZhong
             int min = _remainingSeconds / 60;
             int sec = _remainingSeconds % 60;
             TimeText.Text = $"{min:D2}:{sec:D2}";
+            _overlay?.UpdateTime(TimeText.Text);
         }
 
         private void UpdateProgress()
@@ -615,20 +625,25 @@ namespace FanQieZhong
             if (_isLoadingUi) return;
 
             var task = GetSelectedTask();
-            if (task == null) return;
-
-            // Ctrl 单击已选中的 ListBoxItem 时也要保留当前模式。
-            if (ModeSelector.SelectedIndex < 0)
+            var selected = (TimingMode)ModeSelector.SelectedIndex;
+            if (ModeSelector.SelectedIndex < 0 || (task == null && selected == TimingMode.Custom))
             {
-                ModeSelector.SelectedIndex = task.CustomMode ? 1 : 0;
+                ModeSelector.SelectedIndex = (int)CurrentMode;
                 return;
             }
+            if (selected == CurrentMode) return;
 
-            bool custom = ModeSelector.SelectedIndex == 1;
-            if (task.CustomMode == custom) return;
-
-            task.CustomMode = custom;
-            AppStorage.Save("tasks.json", _tasks);
+            if (task != null)
+            {
+                task.CustomMode = selected == TimingMode.Custom;
+                task.CodeMode = selected == TimingMode.Code;
+                AppStorage.Save("tasks.json", _tasks);
+            }
+            else
+            {
+                _settings.FreeCodeMode = selected == TimingMode.Code;
+                AppStorage.Save("settings.json", _settings);
+            }
 
             _phase = PomodoroPhase.Focus;
             _cycleCount = 0;
@@ -647,9 +662,13 @@ namespace FanQieZhong
             CustomSettingsPanel.Visibility = custom ? Visibility.Visible : Visibility.Collapsed;
             StandardSettingsPanel.Visibility = custom ? Visibility.Collapsed : Visibility.Visible;
 
-            if (task == null)
+            if (IsCodeMode)
             {
-                ModeHintText.Text = "选中任务后可切换计时模式";
+                ModeHintText.Text = "实时显示键位，仅保存每日次数";
+            }
+            else if (task == null)
+            {
+                ModeHintText.Text = "选中任务后可自定义计时";
             }
             else if (custom)
             {
@@ -692,12 +711,12 @@ namespace FanQieZhong
             var task = GetSelectedTask();
             bool hasTask = task != null;
 
-            ModeSelector.IsEnabled = hasTask;
+            CustomModeItem.IsEnabled = hasTask;
             TaskDoneCheckBox.IsEnabled = hasTask;
             DeleteTaskBt.IsEnabled = hasTask;
 
             _isLoadingUi = true;
-            ModeSelector.SelectedIndex = hasTask && task!.CustomMode ? 1 : 0;
+            ModeSelector.SelectedIndex = (int)CurrentMode;
             TaskDoneCheckBox.IsChecked = hasTask && task!.IsDone;
             _isLoadingUi = false;
 
@@ -717,7 +736,7 @@ namespace FanQieZhong
             string title = NewTaskInput.Text.Trim();
             if (string.IsNullOrEmpty(title)) return;
 
-            var task = new TaskItem { Title = title };
+            var task = new TaskItem { Title = title, CodeMode = IsCodeMode };
             _tasks.Add(task);
             NewTaskInput.Clear();
             _currentTaskId = task.Id;

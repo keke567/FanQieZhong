@@ -9,6 +9,7 @@
     <SolidColorBrush x:Key="FocusBrush" Color="#EB523D"/>
     <SolidColorBrush x:Key="FocusInk" Color="#C64230"/>
     <SolidColorBrush x:Key="Peach" Color="#FFF0EA"/>
+    <SolidColorBrush x:Key="CodeBrush" Color="#316DC5"/>
     <SolidColorBrush x:Key="ShortBreakBrush" Color="#21836F"/>
     <SolidColorBrush x:Key="LongBreakBrush" Color="#526CB5"/>
 
@@ -178,6 +179,9 @@
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter Property="Background" Value="{StaticResource Field}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Opacity" Value=".5"/>
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter Property="Background" Value="{StaticResource Peach}"/>

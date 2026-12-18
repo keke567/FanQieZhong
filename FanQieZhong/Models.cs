@@ -9,6 +9,7 @@ namespace FanQieZhong
         public int ShortBreakMinutes { get; set; } = 5;
         public int LongBreakMinutes { get; set; } = 15;
         public int LongBreakInterval { get; set; } = 4;
+        public bool FreeCodeMode { get; set; }
         public bool AutoStartNext { get; set; } = false;
     }
 
@@ -64,6 +65,7 @@ namespace FanQieZhong
 
         /// <summary>该任务是否使用自定义模式</summary>
         public bool CustomMode { get; set; }
+        public bool CodeMode { get; set; }
 
         /// <summary>该任务自定义模式下的专注/休息时长列表</summary>
         public List<CustomStep> CustomSteps { get; set; } = new();
@@ -95,6 +97,7 @@ namespace FanQieZhong
         public string Date { get; set; } = string.Empty;
         public int Pomodoros { get; set; }
         public int FocusMinutes { get; set; }
+        public long Keystrokes { get; set; }
     }
 
     public class StatsData

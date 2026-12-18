@@ -1,0 +1,41 @@
+<Window x:Class="FanQieZhong.Companion.CodeOverlay"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:FanQieZhong.Companion"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="代码专注 · 鲸鱼娘" WindowStyle="None" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" AllowsTransparency="True" Topmost="True"
+        Background="Transparent" IsHitTestVisible="False" Focusable="False"
+        FontFamily="Segoe UI, Microsoft YaHei UI" Width="416" Height="252">
+    <Viewbox>
+        <Grid Width="476" Height="288">
+            <Canvas ClipToBounds="True">
+                <Canvas>
+                    <Canvas.RenderTransform><TranslateTransform x:Name="PlayerOffset"/></Canvas.RenderTransform>
+                    <Image x:Name="Player" Canvas.Left="106" Canvas.Top="-5" Width="264" Height="149"/>
+                    <Border x:Name="EchoCap" Canvas.Left="201" Canvas.Top="101" Width="38" Height="19"
+                            Background="#FFA351" BorderBrush="#FFCD93" BorderThickness="1" CornerRadius="5" Opacity="0">
+                        <TextBlock x:Name="EchoLabel" FontSize="11" Foreground="#182D4F" FontWeight="Bold"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Border>
+                </Canvas>
+            </Canvas>
+            <Border VerticalAlignment="Bottom" Background="#F3192B4A" BorderBrush="#99BBD4FF"
+                    BorderThickness="1" CornerRadius="16" Padding="11,10,11,8">
+                <StackPanel>
+                    <local:PhysicalKeyboard x:Name="Board"/>
+                    <DockPanel Margin="4,6,4,0" Height="20" TextElement.Foreground="White">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <md:PackIcon Kind="KeyboardOutline" VerticalAlignment="Center" Foreground="#AACDFF"/>
+                            <TextBlock x:Name="CountText" VerticalAlignment="Center" Margin="7,0,0,0" FontSize="13"/>
+                        </StackPanel>
+                        <md:PackIcon Kind="CodeTags" Width="18" Height="18" VerticalAlignment="Center" Foreground="#7DE7CF"/>
+                        <TextBlock Text="代码专注" VerticalAlignment="Center" Margin="7,0" FontSize="13"/>
+                        <TextBlock x:Name="RemainingText" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Viewbox>
+</Window>
