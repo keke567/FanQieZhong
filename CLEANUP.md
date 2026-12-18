@@ -13,7 +13,7 @@
 | 用户环境变量 PATH | 在用户 PATH 最前面新增 `C:\Users\binga\.dotnet10` | - | 原用户 PATH 为：`C:\Program Files\nodejs;C:\Users\binga\AppData\Local\Microsoft\WindowsApps;D:\Microsoft VS Code\bin;C:\Users\binga\AppData\Local\Python\bin;C:\Users\binga\AppData\Roaming\npm;C:\Users\binga\.dotnet\tools;D:\Microsoft VS Code\bin\copilot-shim` |
 | HTTPS 开发证书 | 证书存储 `CurrentUser\My`，`CN=localhost`，指纹 `1383EE69FE7041584B9B12D48C4F4B9EFBAD1237` | - | 首次运行 `dotnet` 时自动创建，有效期 2026-12-18 ~ 2027-12-18 |
 | 首次运行标记文件 | `C:\Users\binga\.dotnet` 下新增：`10.0.405.aspNetCertificateSentinel`、`10.0.405.dotnetFirstUseSentinel`、`10.0.405.toolpath.sentinel`、`10.0.405_IsDockerContainer.dotnetUserLevelCache`、`10.0.405_MachineId.dotnetUserLevelCache`、`.workloadAdvertisingManifestSentinel10.0.400` | 极小 | 仅删除带 `10.0.405` / `10.0.400` 的这几个，**不要删原有 `9.0.317` 的标记文件** |
-| 应用本地数据 | `C:\Users\binga\AppData\Local\FanQieZhong`（`settings.json`、`tasks.json`、`stats.json`） | 极小 | A1.0 版本运行后生成的应用设置/任务/统计持久化数据 |
+| 应用本地数据 | `C:\Users\binga\AppData\Local\FanQieZhong`（`settings.json`、`tasks.json`、`stats.json`） | 极小 | V1.0 版本运行后生成的应用设置/任务/统计持久化数据 |
 
 ## 二、本次新增的 NuGet 缓存（需清理）
 
@@ -76,7 +76,7 @@ Remove-Item -Force 'C:\Users\binga\.dotnet\10.0.405.*', 'C:\Users\binga\.dotnet\
 dotnet dev-certs https --clean   # 或仅在 certmgr.msc 的“个人”中删除指纹 1383EE69FE7041584B9B12D48C4F4B9EFBAD1237
 ```
 
-4. 删除应用本地数据（A1.0 运行时生成）：
+4. 删除应用本地数据（V1.0 运行时生成）：
 
 ```powershell
 Remove-Item -Recurse -Force 'C:\Users\binga\AppData\Local\FanQieZhong' -ErrorAction SilentlyContinue

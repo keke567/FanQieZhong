@@ -1,4 +1,4 @@
-# FanQieZhong（番茄钟）A1.0
+# FanQieZhong（番茄钟）V1.0
 
 基于 WPF（.NET 9）的桌面番茄钟应用，内置本地 BGM 播放器。
 
