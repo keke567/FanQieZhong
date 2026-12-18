@@ -1,0 +1,119 @@
+<Window x:Class="FanQieZhong.PreferencesWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:md="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="番茄钟设置" Icon="{StaticResource Tomato}" ShowInTaskbar="False"
+        Width="496" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource CanvasBrush}" Foreground="{StaticResource Ink}"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="14" UseLayoutRounding="True"
+        PreviewKeyDown="RecordShortcut">
+    <Window.Resources>
+        <Style x:Key="ChoiceButton" TargetType="Button" BasedOn="{StaticResource Action}">
+            <Setter Property="Background" Value="{StaticResource Field}"/>
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Selected">
+                    <Setter Property="Background" Value="#E5EFFF"/>
+                    <Setter Property="Foreground" Value="#214E98"/>
+                    <Setter Property="BorderThickness" Value="1"/>
+                    <Setter Property="BorderBrush" Value="#A4C5F5"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ShortcutButton" TargetType="Button" BasedOn="{StaticResource ChoiceButton}">
+            <Setter Property="Width" Value="184"/>
+            <Setter Property="ToolTip" Value="点击后按下新的快捷键"/>
+            <EventSetter Event="Click" Handler="BeginRecording"/>
+            <EventSetter Event="LostKeyboardFocus" Handler="EndRecording"/>
+            <Style.Triggers>
+                <Trigger Property="Tag" Value="Recording">
+                    <Setter Property="Background" Value="{StaticResource Peach}"/>
+                    <Setter Property="Foreground" Value="{StaticResource FocusInk}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="ClearButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="ToolTip" Value="清除快捷键"/>
+            <Setter Property="Foreground" Value="{StaticResource SecondaryInk}"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
+            <EventSetter Event="Click" Handler="ClearShortcut"/>
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Style="{StaticResource Action}" Background="White" BorderBrush="{StaticResource Hairline}"
+                    BorderThickness="1" Foreground="{StaticResource Ink}" Width="84" IsCancel="True" Content="取消"/>
+            <Button Style="{StaticResource Action}" Margin="10,0,0,0" Width="104" Click="Save_Click" Content="保存设置"/>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <Border Style="{StaticResource Card}" CornerRadius="16">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <md:PackIcon Kind="Monitor" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource CodeBrush}"/>
+                            <TextBlock Text="代码模式小窗" Style="{StaticResource Heading}"/>
+                        </StackPanel>
+                        <UniformGrid Columns="3" Rows="1" Margin="0,16,0,18">
+                            <Button x:Name="LeftPreset" Style="{StaticResource ChoiceButton}" Margin="0,0,5,0"
+                                    Click="Preset_Click" Content="左下角"/>
+                            <Button x:Name="RightPreset" Style="{StaticResource ChoiceButton}" Margin="3,0"
+                                    Click="Preset_Click" Content="右下角"/>
+                            <Button x:Name="MoveButton" Style="{StaticResource ChoiceButton}" Margin="5,0,0,0"
+                                    Click="Move_Click" ToolTip="在桌面拖动小窗预览，点完成确认">
+                                <StackPanel Orientation="Horizontal">
+                                    <md:PackIcon Kind="ArrowAll" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                    <TextBlock Text="拖动定位" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
+                        <CheckBox x:Name="CompactToggle" Style="{StaticResource Switch}" Content="精简显示"/>
+                        <TextBlock Style="{StaticResource Caption}" Text="隐藏键位，保留鲸鱼娘、倒计时和敲击次数"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" CornerRadius="16" Margin="0,14,0,0">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Background="Transparent"
+                                    Height="28" Padding="8,0" FontSize="12" Foreground="{StaticResource FocusInk}"
+                                    Content="恢复默认" Click="Restore_Click"/>
+                            <md:PackIcon Kind="KeyboardOutline" Style="{StaticResource HeadingIcon}"/>
+                            <TextBlock Text="快捷键" Style="{StaticResource Heading}"/>
+                        </DockPanel>
+                        <TextBlock Margin="0,5,0,12" Style="{StaticResource Caption}" Text="仅在番茄钟主窗口内生效。点击键位后按下新组合。"/>
+                        <DockPanel Height="44">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ClearButton}" Tag="{Binding ElementName=ToggleKey}"
+                                    AutomationProperties.Name="清除开始 / 暂停快捷键">
+                                <md:PackIcon Kind="Close"/>
+                            </Button>
+                            <Button x:Name="ToggleKey" DockPanel.Dock="Right" Style="{StaticResource ShortcutButton}"
+                                    AutomationProperties.Name="开始 / 暂停"/>
+                            <TextBlock Text="开始 / 暂停" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Height="44">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ClearButton}" Tag="{Binding ElementName=PauseKey}"
+                                    AutomationProperties.Name="清除仅暂停快捷键">
+                                <md:PackIcon Kind="Close"/>
+                            </Button>
+                            <Button x:Name="PauseKey" DockPanel.Dock="Right" Style="{StaticResource ShortcutButton}"
+                                    AutomationProperties.Name="仅暂停"/>
+                            <TextBlock Text="仅暂停" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel Height="44">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ClearButton}" Tag="{Binding ElementName=NewTaskKey}"
+                                    AutomationProperties.Name="清除新建任务快捷键">
+                                <md:PackIcon Kind="Close"/>
+                            </Button>
+                            <Button x:Name="NewTaskKey" DockPanel.Dock="Right" Style="{StaticResource ShortcutButton}"
+                                    AutomationProperties.Name="新建任务"/>
+                            <TextBlock Text="新建任务" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="Feedback" Style="{StaticResource Caption}" Margin="0,10,0,0"
+                                   TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

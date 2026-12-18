@@ -24,7 +24,7 @@ public partial class CodeOverlay
     // 只有可见的代码模式悬浮窗接收输入。按物理位置点亮键帽，不解析字符。
     public bool StartInput()
     {
-        if (!IsVisible) return false;
+        if (!IsVisible || _positioning) return false;
         var handle = new WindowInteropHelper(this).Handle;
         _source = HwndSource.FromHwnd(handle);
         _source.AddHook(WindowMessage);
@@ -49,6 +49,7 @@ public partial class CodeOverlay
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
+        if (_positioning) return;
         var handle = new WindowInteropHelper(this).Handle;
         int style = GetWindowLong(handle, ExtendedStyle);
         SetWindowLong(handle, ExtendedStyle, style | Transparent | NoActivate | ToolWindow);

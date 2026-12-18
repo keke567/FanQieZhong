@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -15,9 +17,15 @@ public partial class CodeOverlay : Window
     private readonly bool _onRight;
     private readonly bool _compact;
 
-    public CodeOverlay(bool compact = false, bool onRight = false)
+    private readonly bool _positioning;
+    public OverlayPosition? Position { get; private set; }
+
+    public CodeOverlay(bool compact = false, bool onRight = false, OverlayPosition? position = null,
+        bool positioning = false)
     {
         InitializeComponent();
+        _positioning = positioning;
+        Position = position;
         _onRight = onRight;
         _compact = compact;
         if (compact)
@@ -30,7 +38,16 @@ public partial class CodeOverlay : Window
             Width = 280;
             Height = 142;
         }
+        if (positioning)
+        {
+            IsHitTestVisible = Focusable = ShowActivated = true;
+            Cursor = Cursors.SizeAll;
+            StatusBar.Visibility = Visibility.Collapsed;
+            PositionBar.Visibility = Visibility.Visible;
+            MouseLeftButtonDown += DragPreview;
+        }
         PlaceInWorkArea();
+        Loaded += (_, _) => PlaceInWorkArea();
         _idle.Tick += (_, _) => PlayIdle();
         PlayIdle();
         SystemParameters.StaticPropertyChanged += WorkAreaChanged;
@@ -43,9 +60,28 @@ public partial class CodeOverlay : Window
 
     private void PlaceInWorkArea()
     {
+        if (Position != null && IsLoaded && OverlayPlacement.Restore(new WindowInteropHelper(this).Handle, Position))
+            return;
+
+        // 第一次使用、旧设置或显示器已断开时，回到主屏工作区。
         var area = SystemParameters.WorkArea;
         Left = _onRight ? area.Right - Width - 14 : area.Left + 14;
         Top = area.Bottom - Height - 12;
+    }
+
+    private void DragPreview(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed) return;
+        DragMove();
+        if (!IsLoaded) return;
+        Position = OverlayPlacement.Capture(new WindowInteropHelper(this).Handle);
+        PlaceInWorkArea();
+    }
+
+    private void ConfirmPosition_Click(object sender, RoutedEventArgs e)
+    {
+        Position = OverlayPlacement.Capture(new WindowInteropHelper(this).Handle);
+        if (Position != null) DialogResult = true;
     }
 
     public void UpdateTime(string remaining) => RemainingText.Text = remaining;

@@ -63,7 +63,7 @@ namespace FanQieZhong
 
         private void AdjustHeader()
         {
-            DateText.Visibility = ActualWidth >= 1010 ? Visibility.Visible : Visibility.Collapsed;
+            DateText.Visibility = ActualWidth >= 1060 ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void OnStorageError(string message) => ShowNotice(message);
@@ -89,6 +89,7 @@ namespace FanQieZhong
         {
             _settings = AppStorage.Load<AppSettings>("settings.json");
             NormalizeSettings();
+            UpdateShortcutHints();
 
             _tasks.Clear();
             var loadedTasks = AppStorage.Load<List<TaskItem>>("tasks.json");
@@ -129,6 +130,7 @@ namespace FanQieZhong
 
         private void NormalizeSettings()
         {
+            _settings.Shortcuts = _settings.Shortcuts?.Normalize() ?? new ShortcutMap();
             _settings.FocusMinutes = Math.Clamp(_settings.FocusMinutes, 1, 180);
             _settings.ShortBreakMinutes = Math.Clamp(_settings.ShortBreakMinutes, 1, 60);
             _settings.LongBreakMinutes = Math.Clamp(_settings.LongBreakMinutes, 1, 120);

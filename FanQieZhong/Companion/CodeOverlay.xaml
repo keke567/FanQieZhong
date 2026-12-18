@@ -34,6 +34,14 @@
                         <TextBlock x:Name="RemainingText" FontSize="15" FontWeight="SemiBold"
                                    VerticalAlignment="Center" Typography.NumeralAlignment="Tabular"/>
                     </DockPanel>
+                    <DockPanel x:Name="PositionBar" Visibility="Collapsed" Height="30">
+                        <Button DockPanel.Dock="Right" Content="完成" Style="{StaticResource Action}" Background="#7DE7CF"
+                                Foreground="#162745" Padding="14,0" Height="29" IsDefault="True" Click="ConfirmPosition_Click"/>
+                        <Button DockPanel.Dock="Right" Content="取消" Style="{StaticResource Action}" Background="Transparent"
+                                Padding="10,0" Height="29" Margin="0,0,6,0" IsCancel="True"/>
+                        <md:PackIcon Kind="ArrowAll" Foreground="#7DE7CF" Margin="4,0,7,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="拖动调整位置" FontSize="14" Foreground="White" VerticalAlignment="Center"/>
+                    </DockPanel>
                 </StackPanel>
             </Border>
         </Grid>

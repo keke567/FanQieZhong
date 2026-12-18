@@ -28,7 +28,7 @@ public partial class MainWindow
     private bool StartCompanion()
     {
         if (_overlay != null) return true;
-        _overlay = new CodeOverlay(_settings.CompactCompanion, _settings.CompanionOnRight);
+        _overlay = new CodeOverlay(_settings.CompactCompanion, _settings.CompanionOnRight, _settings.CompanionPosition);
         _overlay.UpdateTime(TimeText.Text);
         _overlay.Keystroke += CountKeystroke;
         _overlay.Show();

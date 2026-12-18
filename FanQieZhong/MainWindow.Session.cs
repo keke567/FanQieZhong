@@ -8,18 +8,19 @@ namespace FanQieZhong;
 
 public partial class MainWindow
 {
-    private readonly DispatcherTimer _noticeTimer = new() { Interval = TimeSpan.FromSeconds(6) };
+    private readonly DispatcherTimer _noticeTimer = new();
     private Action? _undo;
     private DateTime _shownDate;
     private readonly DispatcherTimer _dayTimer = new() { Interval = TimeSpan.FromMinutes(1) };
 
-    private void ShowNotice(string message, Action? undo = null)
+    private void ShowNotice(string message, Action? undo = null, int seconds = 6)
     {
         _undo = undo;
         NoticeText.Text = message;
         UndoBt.Visibility = undo == null ? Visibility.Collapsed : Visibility.Visible;
         Notice.Visibility = Visibility.Visible;
         _noticeTimer.Stop();
+        _noticeTimer.Interval = TimeSpan.FromSeconds(seconds);
         _noticeTimer.Start();
     }
 
@@ -64,15 +65,22 @@ public partial class MainWindow
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape && StatsButton.IsChecked == true)
+        var key = Shortcut.Read(e);
+        if (key.Button == Key.None) return;
+        if (key.Button == Key.Escape && key.Modifiers == ModifierKeys.None)
         {
-            StatsButton.IsChecked = false;
+            // 先让展开的列表或统计浮层响应 Esc。
+            if (TaskComboBox.IsDropDownOpen || StepTypeBox.IsDropDownOpen) return;
+            if (StatsButton.IsChecked == true)
+            {
+                StatsButton.IsChecked = false;
+                e.Handled = true;
+                return;
+            }
         }
-        else if (e.Key == Key.Escape && _isRunning)
-        {
-            PauseTimer();
-        }
-        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+
+        var map = _settings.Shortcuts;
+        if (key == map.Toggle)
         {
             if (!e.IsRepeat && StartBt.IsEnabled)
             {
@@ -80,32 +88,47 @@ public partial class MainWindow
                 StartBt_Click(sender, e);
             }
         }
-        else if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control && !_phaseStarted)
+        else if (key == map.Pause)
         {
-            NewTaskInput.Focus();
+            if (!e.IsRepeat && _isRunning) PauseTimer();
         }
-        else return;
+        else if (key == map.NewTask)
+        {
+            if (!e.IsRepeat && !_phaseStarted)
+            {
+                StatsButton.IsChecked = false;
+                NewTaskInput.Focus();
+            }
+        }
+        else
+        {
+            // 只让单次普通回车提交输入，避免改绑后误提交，或长按时触发刚获得焦点的按钮。
+            if (key.Button == Key.Enter && (key.Modifiers != ModifierKeys.None || e.IsRepeat))
+                e.Handled = true;
+            return;
+        }
         e.Handled = true;
     }
 
-    private void OverlayOptions_Click(object sender, RoutedEventArgs e)
+    private void Preferences_Click(object sender, RoutedEventArgs e)
     {
-        OverlayOptions.ContextMenu.PlacementTarget = OverlayOptions;
-        OverlayOptions.ContextMenu.IsOpen = true;
-    }
-
-    private void OverlayOptions_Opened(object sender, RoutedEventArgs e)
-    {
-        CompactOption.IsChecked = _settings.CompactCompanion;
-        RightOption.IsChecked = _settings.CompanionOnRight;
-    }
-
-    private void OverlayOption_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.CompactCompanion = CompactOption.IsChecked;
-        _settings.CompanionOnRight = RightOption.IsChecked;
-        AppStorage.Save("settings.json", _settings);
+        StatsButton.IsChecked = false;
+        var dialog = new PreferencesWindow(_settings) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        _settings = dialog.Draft;
+        UpdateShortcutHints();
         ApplyModeUi();
+        ShowNotice("设置已保存", seconds: 2);
+    }
+
+    private void UpdateShortcutHints()
+    {
+        static string Hint(string label, Shortcut key) => key.Button == Key.None ? label : $"{label}  {key}";
+        var map = _settings.Shortcuts;
+        StartBt.ToolTip = Hint("开始或暂停", map.Toggle);
+        if (map.Pause.Button != Key.None)
+            StartBt.ToolTip += $"\n仅暂停  {map.Pause}";
+        NewTaskInput.ToolTip = Hint("新建任务", map.NewTask);
     }
 
     private void ResetBt_Click(object sender, RoutedEventArgs e)

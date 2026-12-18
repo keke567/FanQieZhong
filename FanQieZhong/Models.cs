@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace FanQieZhong
 {
-    public class AppSettings
+    public record AppSettings
     {
         public int FocusMinutes { get; set; } = 25;
         public int ShortBreakMinutes { get; set; } = 5;
@@ -12,8 +12,13 @@ namespace FanQieZhong
         public bool FreeCodeMode { get; set; }
         public bool CompactCompanion { get; set; }
         public bool CompanionOnRight { get; set; }
+        public OverlayPosition? CompanionPosition { get; set; }
+        public ShortcutMap Shortcuts { get; set; } = new();
         public bool AutoStartNext { get; set; } = false;
     }
+
+    // 在显示器可移动区域里的相对位置，随工作区及小窗大小变化。
+    public sealed record OverlayPosition(string Display, double X, double Y);
 
     public enum PomodoroPhase { Focus, ShortBreak, LongBreak }
 

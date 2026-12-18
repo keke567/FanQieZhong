@@ -21,7 +21,7 @@
         <Border x:Name="TopPanel" Background="White" Padding="26,0"
                 BorderBrush="{StaticResource Hairline}" BorderThickness="0,0,0,1">
             <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
-            <DockPanel LastChildFill="False">
+            <DockPanel>
                 <StackPanel Orientation="Horizontal">
                     <Image Source="{StaticResource Tomato}" Width="34" Height="34"/>
                     <TextBlock Text="番茄钟" Margin="10,0,0,0" FontWeight="Bold" FontSize="21" VerticalAlignment="Center"/>
@@ -29,98 +29,106 @@
                     <TextBlock x:Name="DateText" Foreground="{StaticResource SecondaryInk}" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
-                            TextElement.Foreground="{StaticResource SecondaryInk}">
-                    <ToggleButton x:Name="StatsButton" Style="{x:Null}" Cursor="Hand" ToolTip="查看近七天统计和今日任务"
-                                  Foreground="{StaticResource SecondaryInk}" AutomationProperties.Name="专注统计">
-                        <ToggleButton.Template>
-                            <ControlTemplate TargetType="ToggleButton">
-                                <Border x:Name="Surface" Padding="10,7" Background="Transparent" CornerRadius="12">
-                                    <ContentPresenter/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
-                                    </Trigger>
-                                    <Trigger Property="IsChecked" Value="True">
-                                        <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
-                                        <Setter Property="IsHitTestVisible" Value="False"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </ToggleButton.Template>
-                        <StackPanel Orientation="Horizontal">
-                            <md:PackIcon Kind="TimerOutline" Style="{StaticResource HeadingIcon}"/>
-                            <TextBlock Text="今日专注" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TodayTotalText" Style="{StaticResource Metric}"/>
-                            <TextBlock Text="分钟" VerticalAlignment="Center"/>
-                            <Border Style="{StaticResource Divider}"/>
-                            <Image Source="{StaticResource Tomato}" Width="19" Height="19" Margin="0,0,9,0"/>
-                            <TextBlock Text="番茄" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TodayCountText" Style="{StaticResource Metric}"/>
-                            <TextBlock Text="个" VerticalAlignment="Center"/>
-                            <Border Style="{StaticResource Divider}"/>
-                            <md:PackIcon Kind="KeyboardOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource CodeBrush}"/>
-                            <TextBlock Text="敲击" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TodayKeysText" Style="{StaticResource Metric}"/>
-                            <TextBlock Text="次" VerticalAlignment="Center"/>
-                            <Border Style="{StaticResource Divider}"/>
-                            <md:PackIcon Kind="CheckCircleOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource ShortBreakBrush}"/>
-                            <TextBlock Text="已完成" VerticalAlignment="Center"/>
-                            <TextBlock x:Name="TodayDoneText" Style="{StaticResource Metric}"/>
-                            <TextBlock Text="项" VerticalAlignment="Center"/>
-                            <md:PackIcon x:Name="StatsArrow" Kind="ChevronDown" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                        </StackPanel>
-                    </ToggleButton>
-                    <Popup IsOpen="{Binding IsChecked, ElementName=StatsButton, Mode=TwoWay}" StaysOpen="False"
-                           AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" VerticalOffset="16"
-                           PlacementTarget="{Binding ElementName=StatsArrow}" Opened="StatsPopup_Opened">
-                        <Border Style="{StaticResource Card}" Padding="20" Width="360" CornerRadius="16">
-                            <StackPanel TextElement.Foreground="{StaticResource Ink}">
-                                <DockPanel>
-                                    <TextBlock Text="近七天专注" Style="{StaticResource Heading}"/>
-                                    <TextBlock x:Name="WeekTotal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                               FontWeight="SemiBold" Foreground="{StaticResource FocusInk}"/>
-                                </DockPanel>
-                                <ItemsControl x:Name="WeekBars" Margin="0,16,0,10">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7"/></ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel ToolTip="{Binding Summary}" Background="Transparent">
-                                                <TextBlock Text="{Binding Minutes}" FontSize="12" FontWeight="SemiBold" TextAlignment="Center"/>
-                                                <Grid Height="72" Margin="0,6">
-                                                    <Border Width="18" Background="{StaticResource Field}" CornerRadius="5"/>
-                                                    <Border Width="18" Height="{Binding BarHeight}" VerticalAlignment="Bottom"
-                                                            Background="{Binding Color}" CornerRadius="5"/>
-                                                </Grid>
-                                                <TextBlock Text="{Binding Day}" TextAlignment="Center" Style="{StaticResource Caption}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                                <TextBlock x:Name="WeekSummary" TextAlignment="Center" Foreground="{StaticResource SecondaryInk}"/>
-                                <Border Height="1" Background="{StaticResource Hairline}" Margin="0,14"/>
-                                <TextBlock x:Name="AllKeysText" Margin="0,0,0,12" Foreground="{StaticResource CodeBrush}"/>
-                                <TextBlock Text="今日完成的任务" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
-                                <TextBlock x:Name="TodayTasksEmptyText" Text="今天还没有完成的任务" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
-                                <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                                    <ItemsControl x:Name="TodayTasksList">
+                <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" Orientation="Horizontal">
+                    <Border Style="{StaticResource Divider}" Margin="6,0,12,0"/>
+                    <Button Style="{StaticResource IconButton}" Click="Preferences_Click" ToolTip="小窗位置和快捷键设置"
+                            AutomationProperties.Name="设置" Background="{StaticResource Field}" Width="36" Height="36">
+                        <md:PackIcon Kind="CogOutline" Width="21" Height="21"/>
+                    </Button>
+                </StackPanel>
+                <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" TextElement.Foreground="{StaticResource SecondaryInk}">
+                        <ToggleButton x:Name="StatsButton" Style="{x:Null}" Cursor="Hand" ToolTip="查看近七天统计和今日任务"
+                                      Foreground="{StaticResource SecondaryInk}" AutomationProperties.Name="专注统计">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Surface" Padding="10,7" Background="Transparent" CornerRadius="12">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Surface" Property="Background" Value="{StaticResource Field}"/>
+                                            <Setter Property="IsHitTestVisible" Value="False"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="TimerOutline" Style="{StaticResource HeadingIcon}"/>
+                                <TextBlock Text="今日专注" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TodayTotalText" Style="{StaticResource Metric}"/>
+                                <TextBlock Text="分钟" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <Image Source="{StaticResource Tomato}" Width="19" Height="19" Margin="0,0,9,0"/>
+                                <TextBlock Text="番茄" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TodayCountText" Style="{StaticResource Metric}"/>
+                                <TextBlock Text="个" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <md:PackIcon Kind="KeyboardOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource CodeBrush}"/>
+                                <TextBlock Text="敲击" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TodayKeysText" Style="{StaticResource Metric}"/>
+                                <TextBlock Text="次" VerticalAlignment="Center"/>
+                                <Border Style="{StaticResource Divider}"/>
+                                <md:PackIcon Kind="CheckCircleOutline" Style="{StaticResource HeadingIcon}" Foreground="{StaticResource ShortBreakBrush}"/>
+                                <TextBlock Text="已完成" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TodayDoneText" Style="{StaticResource Metric}"/>
+                                <TextBlock Text="项" VerticalAlignment="Center"/>
+                                <md:PackIcon x:Name="StatsArrow" Kind="ChevronDown" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </ToggleButton>
+                        <Popup IsOpen="{Binding IsChecked, ElementName=StatsButton, Mode=TwoWay}" StaysOpen="False"
+                               AllowsTransparency="True" PopupAnimation="Fade" Placement="Bottom" VerticalOffset="16"
+                               PlacementTarget="{Binding ElementName=StatsArrow}" Opened="StatsPopup_Opened">
+                            <Border Style="{StaticResource Card}" Padding="20" Width="360" CornerRadius="16">
+                                <StackPanel TextElement.Foreground="{StaticResource Ink}">
+                                    <DockPanel>
+                                        <TextBlock Text="近七天专注" Style="{StaticResource Heading}"/>
+                                        <TextBlock x:Name="WeekTotal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   FontWeight="SemiBold" Foreground="{StaticResource FocusInk}"/>
+                                    </DockPanel>
+                                    <ItemsControl x:Name="WeekBars" Margin="0,16,0,10">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Rows="1" Columns="7"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <DockPanel Margin="0,10,0,0">
-                                                    <md:PackIcon Kind="Check" Foreground="{StaticResource ShortBreakBrush}" Margin="0,2,8,0"/>
-                                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Ink}"/>
-                                                </DockPanel>
+                                                <StackPanel ToolTip="{Binding Summary}" Background="Transparent">
+                                                    <TextBlock Text="{Binding Minutes}" FontSize="12" FontWeight="SemiBold" TextAlignment="Center"/>
+                                                    <Grid Height="72" Margin="0,6">
+                                                        <Border Width="18" Background="{StaticResource Field}" CornerRadius="5"/>
+                                                        <Border Width="18" Height="{Binding BarHeight}" VerticalAlignment="Bottom"
+                                                                Background="{Binding Color}" CornerRadius="5"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Day}" TextAlignment="Center" Style="{StaticResource Caption}"/>
+                                                </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                </ScrollViewer>
-                            </StackPanel>
-                        </Border>
-                    </Popup>
-                </StackPanel>
+                                    <TextBlock x:Name="WeekSummary" TextAlignment="Center" Foreground="{StaticResource SecondaryInk}"/>
+                                    <Border Height="1" Background="{StaticResource Hairline}" Margin="0,14"/>
+                                    <TextBlock x:Name="AllKeysText" Margin="0,0,0,12" Foreground="{StaticResource CodeBrush}"/>
+                                    <TextBlock Text="今日完成的任务" FontWeight="SemiBold" Foreground="{StaticResource Ink}"/>
+                                    <TextBlock x:Name="TodayTasksEmptyText" Text="今天还没有完成的任务" Style="{StaticResource Caption}" Margin="0,10,0,0"/>
+                                    <ScrollViewer MaxHeight="230" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsControl x:Name="TodayTasksList">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <DockPanel Margin="0,10,0,0">
+                                                        <md:PackIcon Kind="Check" Foreground="{StaticResource ShortBreakBrush}" Margin="0,2,8,0"/>
+                                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Ink}"/>
+                                                    </DockPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </StackPanel>
+                </Viewbox>
             </DockPanel>
         </Border>
 
@@ -196,13 +204,11 @@
                     <DockPanel Grid.Row="5">
                         <Button x:Name="OverlayOptions" DockPanel.Dock="Right" Style="{StaticResource Action}" Visibility="Collapsed"
                                 Height="26" Padding="8,0" Background="#EAF2FF" Foreground="{StaticResource CodeBrush}"
-                                FontSize="12" Content="桌面小窗" Click="OverlayOptions_Click">
-                            <Button.ContextMenu>
-                                <ContextMenu Placement="Bottom" Opened="OverlayOptions_Opened">
-                                    <MenuItem x:Name="CompactOption" Header="精简显示，隐藏键位" IsCheckable="True" Click="OverlayOption_Click"/>
-                                    <MenuItem x:Name="RightOption" Header="放在屏幕右下角" IsCheckable="True" Click="OverlayOption_Click"/>
-                                </ContextMenu>
-                            </Button.ContextMenu>
+                                FontSize="12" Click="Preferences_Click" ToolTip="调整小窗显示与位置">
+                            <StackPanel Orientation="Horizontal">
+                                <md:PackIcon Kind="ArrowAll" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <TextBlock Text="小窗设置" VerticalAlignment="Center"/>
+                            </StackPanel>
                         </Button>
                         <md:PackIcon Kind="TuneVariant" Style="{StaticResource HeadingIcon}"/>
                         <TextBlock Text="计时设置" Style="{StaticResource Heading}"/>
@@ -346,7 +352,7 @@
                                     </Border.Effect>
                                 </Border>
                                 <Button x:Name="StartBt" Style="{StaticResource Action}" Height="60" Background="{Binding Stroke, ElementName=Dial}"
-                                        md:ButtonAssist.CornerRadius="30" Click="StartBt_Click" ToolTip="开始或暂停  Ctrl + Enter">
+                                        md:ButtonAssist.CornerRadius="30" Click="StartBt_Click">
                                     <StackPanel Orientation="Horizontal">
                                         <md:PackIcon x:Name="StartIcon" Kind="Play" Width="27" Height="27" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                         <TextBlock x:Name="StartText" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center"/>
