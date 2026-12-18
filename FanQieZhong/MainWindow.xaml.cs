@@ -130,11 +130,15 @@ namespace FanQieZhong
 
         private void NormalizeSettings()
         {
-            _settings.Shortcuts = _settings.Shortcuts?.Normalize() ?? new ShortcutMap();
+            var loaded = _settings.Shortcuts;
+            _settings.Shortcuts = loaded?.Normalize() ?? new ShortcutMap();
             _settings.FocusMinutes = Math.Clamp(_settings.FocusMinutes, 1, 180);
             _settings.ShortBreakMinutes = Math.Clamp(_settings.ShortBreakMinutes, 1, 60);
             _settings.LongBreakMinutes = Math.Clamp(_settings.LongBreakMinutes, 1, 120);
             _settings.LongBreakInterval = Math.Clamp(_settings.LongBreakInterval, 1, 12);
+
+            // 文件里的非法或重复键位会被清掉，立即写回，避免设置界面与实际行为长期不一致。
+            if (!Equals(loaded, _settings.Shortcuts)) AppStorage.Save("settings.json", _settings);
         }
 
         #endregion

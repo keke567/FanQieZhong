@@ -103,7 +103,11 @@ public partial class MainWindow
         else
         {
             // 只让单次普通回车提交输入，避免改绑后误提交，或长按时触发刚获得焦点的按钮。
+            // 聚焦在开始按钮上时，回车/空格会被按钮当作激活键，必须拦下，否则改绑后仍能开始或暂停。
             if (key.Button == Key.Enter && (key.Modifiers != ModifierKeys.None || e.IsRepeat))
+                e.Handled = true;
+            else if (key.Button is Key.Enter or Key.Space && key.Modifiers == ModifierKeys.None
+                     && Keyboard.FocusedElement == StartBt)
                 e.Handled = true;
             return;
         }
