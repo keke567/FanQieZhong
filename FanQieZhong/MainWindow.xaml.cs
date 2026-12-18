@@ -1,47 +1,67 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Media;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using System.IO;
 
 namespace FanQieZhong
 {
     public class SongItem
     {
-        public string Title { get; set; }
-        public string FilePath { get; set; }
-        public string CoverPath { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string FilePath { get; set; } = string.Empty;
+        public string? CoverPath { get; set; }
     }
+
     public partial class MainWindow : Window
     {
+        private enum PomodoroPhase
+        {
+            Focus,
+            ShortBreak,
+            LongBreak
+        }
+
         private readonly DispatcherTimer _timer;
-        private int _totalSeconds = 25 * 60;
-        private int _currentSeconds;
+        private readonly Stopwatch _phaseStopwatch = new();
+        private AppSettings _settings = new();
+        private StatsData _stats = new();
+        private readonly List<TaskItem> _tasks = new();
+        private PomodoroPhase _phase = PomodoroPhase.Focus;
+        private int _remainingSeconds;
+        private double _remainingAtStartSeconds;
         private bool _isRunning;
-        // ========== 新增 BGM 字段，放这里 ==========
+        private int _cycleCount;
+        private string? _currentTaskId;
+        private bool _isLoadingUi = true;
+
+        // ========== BGM 字段 ==========
         private readonly List<SongItem> _songList = new List<SongItem>();
         private int _currentSongIndex = -1;
         private readonly DispatcherTimer _bgmTimer;   // 刷新播放进度
         private bool _isPlaying;                      // 是否正在播放
         private bool _isUpdatingProgress;             // 防止进度条回写死循环
         private int _loopMode;
-        // =========================================
+        // ==============================
+
         public MainWindow()
         {
             InitializeComponent();
             _timer = new DispatcherTimer();
-            _timer.Interval = TimeSpan.FromSeconds(1);
+            _timer.Interval = TimeSpan.FromMilliseconds(200);
             _timer.Tick += Timer_Tick;
             _bgmTimer = new DispatcherTimer();
             _bgmTimer.Interval = TimeSpan.FromMilliseconds(500);
             _bgmTimer.Tick += BgmTimer_Tick;
             ResetTimer();
-
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -54,72 +74,291 @@ namespace FanQieZhong
             RefreshPlayList();
             UpdatePlayButton();
             // ======================
+            LoadData();
+            Closing += MainWindow_Closing;
+        }
+
+        private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            _timer.Stop();
+            _bgmTimer.Stop();
+            SaveData();
+        }
+
+        #region 数据加载与保存
+
+        private void LoadData()
+        {
+            _settings = AppStorage.Load<AppSettings>("settings.json");
+            NormalizeSettings();
+
+            _tasks.Clear();
+            var loadedTasks = AppStorage.Load<List<TaskItem>>("tasks.json");
+            if (loadedTasks != null)
+            {
+                foreach (var task in loadedTasks)
+                {
+                    if (task != null) _tasks.Add(task);
+                }
+            }
+
+            _stats = AppStorage.Load<StatsData>("stats.json");
+            if (_stats.Days == null) _stats.Days = new List<DailyStat>();
+
+            _isLoadingUi = true;
+            FocusMinutesBox.Text = _settings.FocusMinutes.ToString();
+            ShortBreakMinutesBox.Text = _settings.ShortBreakMinutes.ToString();
+            LongBreakMinutesBox.Text = _settings.LongBreakMinutes.ToString();
+            LongBreakIntervalBox.Text = _settings.LongBreakInterval.ToString();
+            AutoStartCheckBox.IsChecked = _settings.AutoStartNext;
+            _isLoadingUi = false;
+
+            RefreshTaskList();
+            UpdateTodayStats();
+            ResetTimer();
+        }
+
+        private void SaveData()
+        {
+            AppStorage.Save("settings.json", _settings);
+            AppStorage.Save("tasks.json", _tasks);
+            AppStorage.Save("stats.json", _stats);
+        }
+
+        private void NormalizeSettings()
+        {
+            _settings.FocusMinutes = Math.Clamp(_settings.FocusMinutes, 1, 180);
+            _settings.ShortBreakMinutes = Math.Clamp(_settings.ShortBreakMinutes, 1, 60);
+            _settings.LongBreakMinutes = Math.Clamp(_settings.LongBreakMinutes, 1, 120);
+            _settings.LongBreakInterval = Math.Clamp(_settings.LongBreakInterval, 1, 12);
+        }
+
+        #endregion
+
+        #region 番茄钟
+
+        private int GetPhaseSeconds(PomodoroPhase phase)
+        {
+            return phase switch
+            {
+                PomodoroPhase.Focus => _settings.FocusMinutes * 60,
+                PomodoroPhase.ShortBreak => _settings.ShortBreakMinutes * 60,
+                PomodoroPhase.LongBreak => _settings.LongBreakMinutes * 60,
+                _ => _settings.FocusMinutes * 60
+            };
         }
 
         private void ResetTimer()
         {
-            _currentSeconds = _totalSeconds;
+            _timer.Stop();
+            _phaseStopwatch.Reset();
             _isRunning = false;
-            DeterminateCircularProgress.Value = 0;
-            LineProgress.Value = 0;
+            _remainingSeconds = GetPhaseSeconds(_phase);
+            UpdatePhaseUi();
             UpdateTimeText();
-            SetButtonText("开始专注");
+            UpdateProgress();
+            UpdateStartButton();
         }
 
-        private void Timer_Tick(object sender, EventArgs e)
+        private void StartTimer()
         {
-            _currentSeconds--;
-
-            double progressValue = _totalSeconds - _currentSeconds;
-            DeterminateCircularProgress.Value = progressValue;
-            LineProgress.Value = progressValue;
-
-            UpdateTimeText();
-
-            if (_currentSeconds <= 0)
+            if (_remainingSeconds <= 0)
             {
-                _timer.Stop();
-                _isRunning = false;
-                SetButtonText("重新开始");
-                ShowPanels();
+                _remainingSeconds = GetPhaseSeconds(_phase);
+            }
+
+            _remainingAtStartSeconds = _remainingSeconds;
+            _phaseStopwatch.Restart();
+            _timer.Start();
+            _isRunning = true;
+            UpdateStartButton();
+            HidePanels();
+        }
+
+        private void PauseTimer()
+        {
+            _remainingSeconds = GetRemainingSeconds();
+            _phaseStopwatch.Stop();
+            _timer.Stop();
+            _isRunning = false;
+            UpdateTimeText();
+            UpdateProgress();
+            UpdateStartButton();
+            ShowPanels();
+        }
+
+        private int GetRemainingSeconds()
+        {
+            double remaining = _remainingAtStartSeconds - _phaseStopwatch.Elapsed.TotalSeconds;
+            return remaining <= 0 ? 0 : (int)Math.Ceiling(remaining);
+        }
+
+        private void Timer_Tick(object? sender, EventArgs e)
+        {
+            double remaining = _remainingAtStartSeconds - _phaseStopwatch.Elapsed.TotalSeconds;
+            if (remaining <= 0)
+            {
+                _remainingSeconds = 0;
+                UpdateTimeText();
+                UpdateProgress();
+                FinishPhase();
+                return;
+            }
+
+            _remainingSeconds = (int)Math.Ceiling(remaining);
+            UpdateTimeText();
+            UpdateProgress();
+        }
+
+        private void FinishPhase()
+        {
+            _timer.Stop();
+            _phaseStopwatch.Stop();
+            _isRunning = false;
+
+            PomodoroPhase finished = _phase;
+            string message;
+
+            if (finished == PomodoroPhase.Focus)
+            {
+                RecordFocusComplete();
+                _cycleCount++;
+                if (_cycleCount >= _settings.LongBreakInterval)
+                {
+                    _phase = PomodoroPhase.LongBreak;
+                    _cycleCount = 0;
+                    message = "专注完成！开始长休息吧。";
+                }
+                else
+                {
+                    _phase = PomodoroPhase.ShortBreak;
+                    message = "专注完成！休息一下吧。";
+                }
+            }
+            else
+            {
+                _phase = PomodoroPhase.Focus;
+                message = finished == PomodoroPhase.LongBreak
+                    ? "长休息结束，开始新一轮专注吧。"
+                    : "休息结束，开始专注吧。";
+            }
+
+            _remainingSeconds = GetPhaseSeconds(_phase);
+            UpdatePhaseUi();
+            UpdateTimeText();
+            UpdateProgress();
+            ShowPanels();
+
+            SystemSounds.Exclamation.Play();
+            MessageBox.Show(this, message, "番茄钟", MessageBoxButton.OK, MessageBoxImage.Information);
+
+            if (_settings.AutoStartNext)
+            {
+                StartTimer();
+            }
+            else
+            {
+                UpdateStartButton();
+            }
+        }
+
+        private void RecordFocusComplete()
+        {
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            var day = _stats.Days.FirstOrDefault(d => d.Date == today);
+            if (day == null)
+            {
+                day = new DailyStat { Date = today };
+                _stats.Days.Add(day);
+            }
+
+            day.Pomodoros++;
+            day.FocusMinutes += _settings.FocusMinutes;
+
+            if (_currentTaskId != null)
+            {
+                var task = _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
+                if (task != null) task.Pomodoros++;
+            }
+
+            UpdateTodayStats();
+            SaveData();
+        }
+
+        private void UpdateTodayStats()
+        {
+            string today = DateTime.Now.ToString("yyyy-MM-dd");
+            var day = _stats.Days.FirstOrDefault(d => d.Date == today);
+            TodayPomodorosText.Text = $"{day?.Pomodoros ?? 0} 个";
+            TodayFocusText.Text = $"{day?.FocusMinutes ?? 0} 分钟";
+        }
+
+        private void UpdatePhaseUi()
+        {
+            int total = GetPhaseSeconds(_phase);
+            DeterminateCircularProgress.Maximum = total;
+            LineProgress.Maximum = total;
+
+            switch (_phase)
+            {
+                case PomodoroPhase.Focus:
+                    PhaseText.Text = "专注";
+                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x4C, 0xAF, 0x50));
+                    RoundText.Text = $"第 {_cycleCount + 1} 个番茄";
+                    break;
+                case PomodoroPhase.ShortBreak:
+                    PhaseText.Text = "短休息";
+                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x19, 0x76, 0xD2));
+                    RoundText.Text = $"本轮已完成 {_cycleCount} 个番茄";
+                    break;
+                case PomodoroPhase.LongBreak:
+                    PhaseText.Text = "长休息";
+                    PhaseText.Foreground = new SolidColorBrush(Color.FromRgb(0x7B, 0x1F, 0xA2));
+                    RoundText.Text = "本轮完成，好好放松一下";
+                    break;
             }
         }
 
         private void UpdateTimeText()
         {
-            int min = _currentSeconds / 60;
-            int sec = _currentSeconds % 60;
+            int min = _remainingSeconds / 60;
+            int sec = _remainingSeconds % 60;
             TimeText.Text = $"{min:D2}:{sec:D2}";
         }
 
-        private void SetButtonText(string text)
+        private void UpdateProgress()
         {
-            StartBt.Content = text;
+            int total = GetPhaseSeconds(_phase);
+            double elapsed = Math.Clamp(total - _remainingSeconds, 0, total);
+            DeterminateCircularProgress.Value = elapsed;
+            LineProgress.Value = elapsed;
         }
 
-
-        private void StartBt_Click(object sender, RoutedEventArgs e)
+        private void UpdateStartButton()
         {
-            if (_currentSeconds <= 0)
-            {
-                ResetTimer();
-            }
-
             if (_isRunning)
             {
-                // 暂停
-                _timer.Stop();
-                _isRunning = false;
-                SetButtonText("继续专注");
-                ShowPanels();
+                StartBt.Content = "暂停";
+            }
+            else if (_remainingSeconds < GetPhaseSeconds(_phase))
+            {
+                StartBt.Content = "继续";
             }
             else
             {
-                // 开始 / 继续
-                _timer.Start();
-                _isRunning = true;
-                SetButtonText("暂停");
-                HidePanels();
+                StartBt.Content = _phase == PomodoroPhase.Focus ? "开始专注" : "开始休息";
+            }
+        }
+
+        private void StartBt_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isRunning)
+            {
+                PauseTimer();
+            }
+            else
+            {
+                StartTimer();
             }
         }
 
@@ -140,6 +379,147 @@ namespace FanQieZhong
             leftIn?.Begin();
             rightIn?.Begin();
         }
+
+        #endregion
+
+        #region 设置
+
+        private static int ParseClamped(string text, int min, int max, int fallback)
+        {
+            return int.TryParse(text.Trim(), out int value) ? Math.Clamp(value, min, max) : fallback;
+        }
+
+        private void SettingsBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_isLoadingUi) return;
+
+            int focus = ParseClamped(FocusMinutesBox.Text, 1, 180, _settings.FocusMinutes);
+            int shortBreak = ParseClamped(ShortBreakMinutesBox.Text, 1, 60, _settings.ShortBreakMinutes);
+            int longBreak = ParseClamped(LongBreakMinutesBox.Text, 1, 120, _settings.LongBreakMinutes);
+            int interval = ParseClamped(LongBreakIntervalBox.Text, 1, 12, _settings.LongBreakInterval);
+
+            bool changed = focus != _settings.FocusMinutes
+                           || shortBreak != _settings.ShortBreakMinutes
+                           || longBreak != _settings.LongBreakMinutes
+                           || interval != _settings.LongBreakInterval;
+
+            if (!changed) return;
+
+            _settings.FocusMinutes = focus;
+            _settings.ShortBreakMinutes = shortBreak;
+            _settings.LongBreakMinutes = longBreak;
+            _settings.LongBreakInterval = interval;
+
+            AppStorage.Save("settings.json", _settings);
+
+            // 未开始计时时，立即应用新的阶段时长
+            if (!_isRunning && _remainingSeconds == GetPhaseSeconds(_phase))
+            {
+                ResetTimer();
+            }
+            else
+            {
+                UpdatePhaseUi();
+            }
+        }
+
+        private void AutoStartCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isLoadingUi) return;
+
+            _settings.AutoStartNext = AutoStartCheckBox.IsChecked == true;
+            AppStorage.Save("settings.json", _settings);
+        }
+
+        #endregion
+
+        #region 任务列表
+
+        private void RefreshTaskList()
+        {
+            TaskListBox.ItemsSource = null;
+            TaskListBox.ItemsSource = _tasks;
+
+            if (_currentTaskId != null)
+            {
+                var current = _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
+                if (current != null)
+                {
+                    TaskListBox.SelectedItem = current;
+                }
+                else
+                {
+                    _currentTaskId = null;
+                }
+            }
+
+            UpdateCurrentTaskText();
+        }
+
+        private void UpdateCurrentTaskText()
+        {
+            var task = _currentTaskId == null
+                ? null
+                : _tasks.FirstOrDefault(t => t.Id == _currentTaskId);
+            CurrentTaskText.Text = task == null ? "当前任务：未选择" : $"当前任务：{task.Title}";
+        }
+
+        private void AddTaskBt_Click(object sender, RoutedEventArgs e)
+        {
+            string title = NewTaskInput.Text.Trim();
+            if (string.IsNullOrEmpty(title)) return;
+
+            var task = new TaskItem { Title = title };
+            _tasks.Add(task);
+            NewTaskInput.Clear();
+            _currentTaskId = task.Id;
+            RefreshTaskList();
+            TaskListBox.SelectedItem = task;
+            AppStorage.Save("tasks.json", _tasks);
+        }
+
+        private void NewTaskInput_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                AddTaskBt_Click(sender, e);
+                e.Handled = true;
+            }
+        }
+
+        private void TaskListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (TaskListBox.SelectedItem is TaskItem task)
+            {
+                _currentTaskId = task.Id;
+            }
+            UpdateCurrentTaskText();
+        }
+
+        private void TaskIsDone_Changed(object sender, RoutedEventArgs e)
+        {
+            if (sender is CheckBox checkBox && checkBox.DataContext is TaskItem task)
+            {
+                task.IsDone = checkBox.IsChecked == true;
+                AppStorage.Save("tasks.json", _tasks);
+            }
+        }
+
+        private void DeleteTask_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button button && button.Tag is TaskItem task)
+            {
+                _tasks.Remove(task);
+                if (_currentTaskId == task.Id) _currentTaskId = null;
+                RefreshTaskList();
+                AppStorage.Save("tasks.json", _tasks);
+            }
+        }
+
+        #endregion
+
+        #region BGM 播放器
+
         /// <summary>添加本地音乐（支持多选）</summary>
         private void AddSongBt_Click(object sender, RoutedEventArgs e)
         {
@@ -172,6 +552,7 @@ namespace FanQieZhong
                 LoadSongInfo(_songList[0]);
             }
         }
+
         /// <summary>刷新播放列表显示</summary>
         private void RefreshPlayList()
         {
@@ -179,6 +560,7 @@ namespace FanQieZhong
             BgmListBox.ItemsSource = _songList;
             SongCountText.Text = $"{_songList.Count} 首";
         }
+
         /// <summary>播放/暂停</summary>
         private void PlayBt_Click(object sender, RoutedEventArgs e)
         {
@@ -210,6 +592,7 @@ namespace FanQieZhong
 
             UpdatePlayButton();
         }
+
         /// <summary>上一首</summary>
         private void PrevBt_Click(object sender, RoutedEventArgs e)
         {
@@ -333,7 +716,7 @@ namespace FanQieZhong
                 return;
             }
 
-            NextBt_Click(sender, null);
+            NextBt_Click(sender, new RoutedEventArgs());
         }
 
         /// <summary>进度条拖动/跳转</summary>
@@ -354,7 +737,7 @@ namespace FanQieZhong
         }
 
         /// <summary>定时刷新播放进度</summary>
-        private void BgmTimer_Tick(object sender, EventArgs e)
+        private void BgmTimer_Tick(object? sender, EventArgs e)
         {
             if (MediaPlayer == null || MediaPlayer.Source == null) return;
             if (!MediaPlayer.NaturalDuration.HasTimeSpan) return;
@@ -384,5 +767,7 @@ namespace FanQieZhong
         {
             return ts.TotalHours >= 1 ? ts.ToString(@"h\:mm\:ss") : ts.ToString(@"mm\:ss");
         }
+
+        #endregion
     }
 }
